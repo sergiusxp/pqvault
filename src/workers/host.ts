@@ -216,6 +216,7 @@ export function createCryptoWorkerHost(deliver: Post) {
         return;
       }
       case 'export-container': {
+        const key = getKey(request.key);
         const auth = request.credential;
         if (auth && (auth.mode !== 'password' || !auth.profile))
           throw new CryptoError('INVALID_MESSAGE');
@@ -225,12 +226,15 @@ export function createCryptoWorkerHost(deliver: Post) {
             : undefined;
         const blob = await exportKeyContainer(
           provider,
-          getKey(request.key),
+          key,
           protection,
           options.signal,
         );
         const output = sink(job);
-        const metadata = { filename: 'pqvault-key.pqvkey', size: blob.size };
+        const metadata = {
+          filename: `pqvault-${key.algorithm.toLowerCase()}-${key.kind === 'private' ? 'private-protected' : 'public'}.pqvkey`,
+          size: blob.size,
+        };
         await transaction(output, async () => {
           await writeOutput(
             output,

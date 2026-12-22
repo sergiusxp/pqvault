@@ -1,0 +1,21 @@
+# Template only: not installed or deployed. Set DNS/TLS/origin firewall manually
+# in Phase 10; this file does not authorize or perform those changes.
+pqvault.sergiomeloni.com {
+    root * /srv/pqvault
+    import /srv/pqvault/security/caddy-headers.caddy
+    @unsupported not method GET HEAD
+    respond @unsupported 405
+    try_files {path}.html {path} {path}/index.html =404
+    file_server
+    handle_errors {
+        rewrite * /404.html
+        file_server
+    }
+    http://pqvault.sergiomeloni.com {
+        import /srv/pqvault/security/caddy-headers.caddy
+        redir https://pqvault.sergiomeloni.com{uri} 308
+    }
+    # Enable after verifying HTTPS for every covered subdomain:
+    # header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    # Require Cloudflare-only ingress and authenticated origin access separately.
+}

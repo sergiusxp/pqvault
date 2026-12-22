@@ -1,6 +1,6 @@
 # PQVault technical architecture
 
-Status: experimental architecture approved through Phase 3 on 2026-12-22.
+Status: experimental implementation through Phase 9 on 2026-12-22.
 Owner: Sergio Meloni. No independent review or production approval has occurred.
 
 ## Scope and implementation boundary
@@ -9,7 +9,22 @@ The [master specification](SPEC.md) is the requirements source. Phase 1 delivers
 architecture and an executable toolchain, not cryptographic features. The current
 React application now has six-language experimental encryption, decryption, key
 management, verification and signing controls (Phase 6). It does not claim
-packaged-offline, deployment-header or production readiness.
+packaged-offline, deployed-header or production readiness.
+
+## Phase 9 hardening decisions
+
+The [hardening record](HARDENING.md) documents generated per-route CSP/header
+includes, operator-only Nginx/Caddy templates, the exact worker-URL Trusted Types
+policy, local HTTPS browser/privacy checks, additional bounded parser cases,
+CycloneDX inventory and local reproducibility checks. No application-security
+control is weakened for test compatibility. Native origin syntax, real TLS,
+Cloudflare edge headers and HSTS/subdomain coverage still require operator
+validation before deployment. Phase 10 remains out of scope.
+
+Cancellation/clear now invalidates outstanding UI completions and progress, so
+an asynchronous report read cannot resurrect a cleared output. Hash-copy controls
+appear only for hash reports. Download/save limits remain unchanged; an
+unimplemented disk adapter is not replaced with hidden plaintext staging.
 
 The owner approved an experimental Noble JavaScript provider behind a replaceable
 adapter. This is an explicit development-only exception to the original audited
@@ -170,14 +185,14 @@ handles; worker termination also discards its context, without guaranteeing
 secure native/JS erasure.
 
 The exported `parseWorkerResponse` validates response schemas and bounds.
-The future main-thread broker must use it, validate lifecycle/sequences, enforce
-its own memory/save policy, and handle `error`, `messageerror`, timeouts and worker
-termination by aborting open sinks. A missing commit acknowledgement or worker
+The Phase 6 main-thread broker uses it, validates lifecycle/sequences, enforces
+its own memory policy, and handles `error`, `messageerror`, timeouts and worker
+termination by discarding uncommitted output. A missing commit acknowledgement or worker
 crash can make delivery status uncertain after the consumer has committed;
 the consumer must reconcile its own commit state rather than claim rollback.
 The worker cannot revoke already published downloads or force a malicious
-consumer to implement atomic saves. There is no UI/broker or disk-save adapter
-in Phase 3.
+consumer to implement atomic saves. There was no UI/broker in Phase 3; the
+user-selected disk-save adapter remains unimplemented.
 
 ## Large-file and output compatibility
 

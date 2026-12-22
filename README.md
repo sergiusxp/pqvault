@@ -15,6 +15,7 @@ Do not use this project to protect real files or keys.
 - [Cryptographic dependency evaluation and official vector sources](docs/CRYPTOGRAPHY.md).
 - [Experimental file and signature formats](docs/FILE-FORMAT.md).
 - [Key management and experimental key format](docs/KEY-MANAGEMENT.md).
+- [Security hardening, browser checks and operator templates](docs/HARDENING.md).
 
 The owner approved an experimental Noble JavaScript provider for Phase 2,
 behind a replaceable adapter. This is not a production approval: the audited,
@@ -26,7 +27,10 @@ operations, raw-public/seed key primitives, Web Crypto AES-256-GCM and
 HKDF-SHA-384, Argon2id and incremental SHA-256/384/512. Phase 3 adds experimental
 encrypted/signed containers, transactional output interfaces and dedicated
 workers. Phase 4 adds protected seed key containers; Phase 5 adds verification
-reports; Phase 6 provides the English responsive UI and bounded worker broker.
+reports; Phases 6-7 provide the six-language responsive UI and bounded worker
+broker; Phase 8 adds localized static educational pages. Phase 9 adds strict
+header templates, browser/privacy checks, bounded parser cases, an SBOM and
+local reproducibility checks.
 In particular, bounded-message HashML
 support is **not** large-file signature support. See
 [implementation limits and dependency evidence](docs/CRYPTOGRAPHY.md).
@@ -52,6 +56,8 @@ npm test
 npm run build
 npm run format:check
 npm audit
+npm run test:browser
+npm run test:repro
 ```
 
 `npm run format` formats source and docs but deliberately excludes the verbatim
@@ -60,8 +66,10 @@ AES-GCM cases, seven published SHA-384 HKDF cases, RFC reference values and
 engine lifecycle/validation cases. See [fixture provenance](tests/vectors/README.md).
 Phase 3 adds deterministic container fixtures, reference framing checks and
 malformed-input, output-boundary and worker-lifecycle tests.
-These Node tests do not establish browser compatibility, privacy, accessibility,
-production headers, an audit or certification.
+The separate Playwright suite uses production assets on local HTTPS with the
+strict response policy. Install its browsers explicitly as described in
+[hardening](docs/HARDENING.md). Node/browser tests do not establish an audit,
+certification, real mobile compatibility or deployed edge security.
 
 `npm run vectors:vendor` explicitly regenerates public fixtures and requires
 Python 3 for the NIST response ZIP. It is not part of normal tests or builds.
@@ -79,8 +87,9 @@ does not commit registry credentials or depend on an internal registry URL.
 No code has been pushed and nothing has been deployed. The approved hosting is
 the owner's Nginx/Caddy static origin behind a hardened Cloudflare proxy;
 [origin/edge requirements](docs/ARCHITECTURE.md#hosting-and-security-header-architecture)
-are documented, not applied to a live server. Six-language UI, the download/save
-disk-save adapter, packaged offline distribution, CI and deployed security headers remain future work.
+are documented, not applied to a live server. The transactional disk-save adapter,
+packaged offline distribution, CI and deployed security headers remain future
+work. The UI safely refuses outputs above 64 MiB total. Phase 10 is not started.
 There has been no independent audit or FIPS 140-3 validation.
 
 Copyright 2026 Sergio Meloni. Licensed under [Apache-2.0](LICENSE).

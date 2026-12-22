@@ -74,16 +74,27 @@ export function App({ initialPath }: { initialPath?: string }) {
     url: string;
     name: string;
     text: string;
+    digest?: string;
   } | null>(null);
   const broker = useRef<CryptoBroker | null>(null);
   const file = useRef<File | null>(null);
   const form = useRef<HTMLFormElement>(null);
+  const generation = useRef(0);
+  function invalidateGeneration() {
+    generation.current++;
+  }
   useEffect(() => {
     const pop = () => {
+      invalidateGeneration();
       broker.current?.clear();
+      setBusy(false);
       setKeys([]);
       file.current = null;
+      setFileSize(null);
+      form.current?.reset();
       setResult(null);
+      setStatus('cleared');
+      setErrorCode('');
       setPage(resolvePage(location.pathname));
       setCurrentPath(location.pathname);
       const selected = localeFromPath(location.pathname);
@@ -94,6 +105,7 @@ export function App({ initialPath }: { initialPath?: string }) {
     };
     addEventListener('popstate', pop);
     return () => {
+      invalidateGeneration();
       removeEventListener('popstate', pop);
       broker.current?.clear();
     };
@@ -229,12 +241,15 @@ export function App({ initialPath }: { initialPath?: string }) {
   }
   async function run(command: Command) {
     broker.current ??= new CryptoBroker();
+    const current = generation.current;
     return broker.current.run(command, (item) => {
-      setProgress(item.total ? item.completed / item.total : 0);
+      if (current === generation.current)
+        setProgress(item.total ? item.completed / item.total : 0);
     });
   }
   async function perform(action: () => Promise<BrokerResult>, extension = '') {
     if (busy) return;
+    const current = ++generation.current;
     setBusy(true);
     setProgress(0);
     setStatus('running');
@@ -242,11 +257,21 @@ export function App({ initialPath }: { initialPath?: string }) {
     setResult(null);
     try {
       const output = await action();
+      if (current !== generation.current) return;
       if (output.keys)
         setKeys((previous) => [...previous, ...(output.keys ?? [])]);
       if (output.blob) {
         const report = extension === '.json';
         const text = report ? await output.blob.text() : '';
+        if (current !== generation.current) return;
+        const parsed: unknown = report ? JSON.parse(text) : undefined;
+        const digest =
+          parsed &&
+          typeof parsed === 'object' &&
+          'digest' in parsed &&
+          typeof parsed.digest === 'string'
+            ? parsed.digest
+            : undefined;
         const name = safeDownloadName(
           (output.metadata?.filename ?? file.current?.name ?? 'pqvault-key') +
             (output.metadata?.filename.endsWith(extension) ? '' : extension),
@@ -255,11 +280,13 @@ export function App({ initialPath }: { initialPath?: string }) {
           url: URL.createObjectURL(output.blob),
           name: report ? 'pqvault-verification.json' : name,
           text,
+          ...(digest ? { digest } : {}),
         });
       }
       setProgress(1);
       setStatus('done');
     } catch (error) {
+      if (current !== generation.current) return;
       broker.current?.clear();
       setKeys([]);
       const code =
@@ -284,11 +311,13 @@ export function App({ initialPath }: { initialPath?: string }) {
                     : 'errors.generic',
       );
     } finally {
-      setBusy(false);
+      if (current === generation.current) setBusy(false);
     }
   }
   function clear() {
+    generation.current++;
     broker.current?.clear();
+    setBusy(false);
     setKeys([]);
     file.current = null;
     setFileSize(null);
@@ -788,21 +817,15 @@ export function App({ initialPath }: { initialPath?: string }) {
                   {t('download')}
                 </a>
                 <p>{t('outputExpiry')}</p>
-                {result.text && (
+                {result.digest && (
                   <button
                     type="button"
                     onClick={() => {
                       try {
-                        const parsed: unknown = JSON.parse(result.text);
-                        if (
-                          !parsed ||
-                          typeof parsed !== 'object' ||
-                          !('digest' in parsed) ||
-                          typeof parsed.digest !== 'string'
-                        )
+                        if (!result.digest)
                           throw new CryptoError('INVALID_INPUT');
                         void navigator.clipboard
-                          .writeText(parsed.digest)
+                          .writeText(result.digest)
                           .then(() => {
                             setStatus('copied');
                           })
