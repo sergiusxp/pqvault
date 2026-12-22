@@ -1,0 +1,10 @@
+{
+  "product": {
+    "name": "PQVault",
+    "tagline": "Your files. Your keys. Your privacy."
+  },
+  "preview": {
+    "stage": "Phase 1 / Architecture preview",
+    "notice": "Cryptographic operations are not implemented. Do not use this preview to protect files or keys."
+  }
+}
