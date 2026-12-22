@@ -1,5 +1,6 @@
 {
   "tagline": "Your files. Your keys. Your privacy.",
+  "preferenceError": "Language preference could not be saved or restored. You can still select a language.",
   "nav": {
     "home": "Home",
     "encrypt": "Encrypt",

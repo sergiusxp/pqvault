@@ -1,17 +1,53 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SyntheticEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import '../i18n';
+import i18n from '../i18n';
 import { CryptoBroker, safeDownloadName } from '../services/broker';
 import type { Command, BrokerResult } from '../services/broker';
 import { CryptoError } from '../crypto/errors';
 import type { Argon2Profile } from '../crypto/kdf/argon2id';
 import type { WorkerKey } from '../workers/protocol';
-import { pages, pageUrl, resolvePage } from './routes';
+import {
+  pages,
+  pageUrl as routeUrl,
+  resolvePage,
+  localeFromPath,
+  locales,
+  localeNames,
+  isLocale,
+} from './routes';
 import type { Page } from './routes';
+
+function browserPreference() {
+  if (typeof window === 'undefined' || location.pathname !== '/')
+    return { suggested: '', error: false };
+  let preferred = navigator.language.split('-')[0] ?? 'en',
+    error = false;
+  try {
+    const saved = localStorage.getItem('pqvault.locale');
+    if (saved && isLocale(saved)) preferred = saved;
+  } catch {
+    error = true;
+  }
+  return {
+    suggested: isLocale(preferred) && preferred !== 'en' ? preferred : '',
+    error,
+  };
+}
 
 export function App({ initialPath }: { initialPath?: string }) {
   const { t } = useTranslation();
+  const [locale, setLocale] = useState(() =>
+    localeFromPath(
+      initialPath ?? (typeof window === 'undefined' ? '/' : location.pathname),
+    ),
+  );
+  const [preference] = useState(browserPreference);
+  const [suggested, setSuggested] = useState(preference.suggested);
+  const [preferenceError, setPreferenceError] = useState(preference.error);
+  function pageUrl(target: Page) {
+    return routeUrl(target, locale);
+  }
   const [page, setPage] = useState<Page | undefined>(() =>
     resolvePage(
       initialPath ?? (typeof window === 'undefined' ? '/' : location.pathname),
@@ -35,7 +71,16 @@ export function App({ initialPath }: { initialPath?: string }) {
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const pop = () => {
+      broker.current?.clear();
+      setKeys([]);
+      file.current = null;
+      setResult(null);
       setPage(resolvePage(location.pathname));
+      const selected = localeFromPath(location.pathname);
+      setLocale(selected);
+      void i18n.changeLanguage(selected).catch(() => {
+        setPreferenceError(true);
+      });
     };
     addEventListener('popstate', pop);
     return () => {
@@ -43,6 +88,32 @@ export function App({ initialPath }: { initialPath?: string }) {
       broker.current?.clear();
     };
   }, []);
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = `${page ? t(`nav.${page}`) : t('notFound')} | PQVault`;
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute(
+        'content',
+        page === 'home'
+          ? t('intro')
+          : `${page ? t(`nav.${page}`) : t('notFound')}. ${t('intro')}`,
+      );
+  }, [locale, page, t]);
+  function changeLanguage(selected: string) {
+    if (!isLocale(selected) || busy) return;
+    try {
+      localStorage.setItem('pqvault.locale', selected);
+    } catch {
+      setPreferenceError(true);
+    }
+    history.pushState(null, '', routeUrl(page ?? 'home', selected));
+    setLocale(selected);
+    setSuggested('');
+    void i18n.changeLanguage(selected).catch(() => {
+      setPreferenceError(true);
+    });
+  }
   useEffect(() => {
     if (!result) return;
     const timer = setTimeout(() => {
@@ -363,6 +434,22 @@ export function App({ initialPath }: { initialPath?: string }) {
         >
           ◐
         </button>
+        <label>
+          {t('language')}
+          <select
+            value={locale}
+            disabled={busy}
+            onChange={(event) => {
+              changeLanguage(event.target.value);
+            }}
+          >
+            {locales.map((item) => (
+              <option key={item} value={item}>
+                {localeNames[item]}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
       <nav aria-label="PQVault">
         {pages.map((target) => (
@@ -379,6 +466,17 @@ export function App({ initialPath }: { initialPath?: string }) {
         ))}
       </nav>
       <main id="content">
+        {suggested && isLocale(suggested) && (
+          <button
+            type="button"
+            onClick={() => {
+              changeLanguage(suggested);
+            }}
+          >
+            {localeNames[suggested]} →
+          </button>
+        )}
+        {preferenceError && <p role="alert">{t('preferenceError')}</p>}
         <p className="eyebrow">{t('local')} / ML-KEM-768 / ML-DSA-65</p>
         <p className="warning" role="note">
           {t('experimental')}

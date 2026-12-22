@@ -250,6 +250,16 @@ not the proposed distribution model.
 
 ## Internationalization and URL architecture
 
+Phase 7 implements all six local i18next catalogs and the URL table below.
+Catalog tests enforce exact key parity, nonempty strings, interpolation parity
+and route round trips. The language selector uses native names and preserves
+the route ID. Explicit URL locale wins; `/` stays English and may suggest the
+saved/browser language without automatic redirection. Only the allowlisted
+`pqvault.locale` preference is stored; storage failure is visible. Page title,
+description and document language follow navigation. Translation availability
+does not imply human linguistic/security review: that remains a release gate.
+Static per-locale metadata/crawlable HTML is handled in Phase 8.
+
 Introduce i18next/react-i18next with local JSON catalogs before feature UI is
 built. Only English exists in this scaffold; other languages are not advertised
 as supported. At implementation, every public/error/accessibility string has a
