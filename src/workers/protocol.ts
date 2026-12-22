@@ -28,6 +28,16 @@ export type WorkerRequestBody =
   | { id: string; type: 'destroy'; key: string }
   | { id: string; type: 'export-public'; key: string }
   | { id: string; type: 'clear' }
+  | {
+      id: string;
+      type: 'hash';
+      file: Blob;
+      algorithm: 'SHA-256' | 'SHA-384' | 'SHA-512';
+      expected: string;
+    }
+  | { id: string; type: 'inspect'; file: Blob }
+  | { id: string; type: 'authenticate'; file: Blob; credential: Credential }
+  | { id: string; type: 'signature-report'; file: Blob; key: string }
   | { id: string; type: 'import-container'; file: Blob; password?: ArrayBuffer }
   | {
       id: string;
@@ -184,6 +194,7 @@ export function clearRequestSecrets(value: unknown): void {
     if (
       data.type === 'encrypt' ||
       data.type === 'decrypt' ||
+      data.type === 'authenticate' ||
       data.type === 'export-container'
     ) {
       if (!data.credential) return;
@@ -208,6 +219,38 @@ function parseRequestBody(value: unknown): WorkerRequestBody {
     case 'generate':
       fields(data, ['id', 'type', 'algorithm']);
       return { id, type: data.type, algorithm: algorithm(data.algorithm) };
+    case 'hash':
+      fields(data, ['id', 'type', 'file', 'algorithm', 'expected']);
+      if (
+        typeof data.expected !== 'string' ||
+        data.expected.length > 128 ||
+        (data.algorithm !== 'SHA-256' &&
+          data.algorithm !== 'SHA-384' &&
+          data.algorithm !== 'SHA-512')
+      )
+        throw new CryptoError('INVALID_MESSAGE');
+      return {
+        id,
+        type: data.type,
+        file: file(data.file, MAX_FILE_BYTES),
+        algorithm: data.algorithm,
+        expected: data.expected,
+      };
+    case 'inspect':
+      fields(data, ['id', 'type', 'file']);
+      return {
+        id,
+        type: data.type,
+        file: file(data.file, MAX_CONTAINER_BYTES),
+      };
+    case 'signature-report':
+      fields(data, ['id', 'type', 'file', 'key']);
+      return {
+        id,
+        type: data.type,
+        file: file(data.file, MAX_SIGNED_BYTES),
+        key: identifier(data.key),
+      };
     case 'import-container': {
       const supplied = Object.hasOwn(data, 'password');
       fields(
@@ -290,6 +333,7 @@ function parseRequestBody(value: unknown): WorkerRequestBody {
         credential: credential(data.credential, true),
       };
     case 'decrypt':
+    case 'authenticate':
       fields(data, ['id', 'type', 'file', 'credential']);
       return {
         id,
@@ -438,6 +482,7 @@ function responseBody(value: unknown): WorkerResponseBody {
         'signing',
         'verifying',
         'writing',
+        'hashing',
       ] as const;
       const total = boundedInteger(item.total, MAX_CONTAINER_BYTES);
       const completed = boundedInteger(item.completed, total);

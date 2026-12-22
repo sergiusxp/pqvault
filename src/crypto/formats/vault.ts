@@ -128,6 +128,47 @@ async function readHeader(source: Blob, options: OperationOptions) {
 
 type Header = Awaited<ReturnType<typeof readHeader>>;
 
+export async function inspectVault(
+  input: Blob,
+  options: OperationOptions = {},
+) {
+  const source = snapshot(input, MAX_CONTAINER_BYTES);
+  const header = await readHeader(source, options);
+  let offset = header.bytes.length,
+    index = 0;
+  for (;;) {
+    const fields = parseRecordPrefix(
+      await readRange(source, offset, 10, options.signal),
+    );
+    if (
+      fields.index !== index ||
+      fields.type !== (index === 0 ? 1 : 2) ||
+      (index === 0 &&
+        (fields.last || fields.length < 27 || fields.length > 282)) ||
+      (index > 0 && !fields.last && fields.length !== MAX_CHUNK_BYTES + 16) ||
+      index > 1024
+    )
+      throw new CryptoError('INVALID_CONTAINER');
+    offset += 10 + fields.length;
+    if (offset > source.size) throw new CryptoError('INVALID_CONTAINER');
+    progress(options, 'authenticating', offset, source.size);
+    if (fields.last) break;
+    index++;
+  }
+  if (offset !== source.size || index === 0)
+    throw new CryptoError('INVALID_CONTAINER');
+  return {
+    version: 1 as const,
+    kind: 'structure' as const,
+    status: 'structure-valid-unauthenticated' as const,
+    algorithm:
+      header.mode === 1
+        ? 'ML-KEM-768/HKDF-SHA-384/AES-256-GCM'
+        : 'Argon2id/HKDF-SHA-384/AES-256-GCM',
+    size: source.size,
+  };
+}
+
 async function deriveReadKey(
   header: Header,
   credential: DecryptionCredential,

@@ -25,7 +25,8 @@ export interface OperationProgress {
     | 'decrypting'
     | 'signing'
     | 'verifying'
-    | 'writing';
+    | 'writing'
+    | 'hashing';
   readonly completed: number;
   readonly total: number;
 }

@@ -160,6 +160,19 @@ in Phase 3.
 
 ## Large-file and output compatibility
 
+Phase 5 adds `hash`, `inspect`, `authenticate` and `signature-report` worker
+commands. They produce versioned JSON reports through the same bounded,
+acknowledged transactional output protocol. Hash reports distinguish calculated,
+match and mismatch; an expected hash must have the exact hexadecimal length.
+Inspection checks public framing without deriving keys and explicitly reports
+`structure-valid-unauthenticated`: encrypted metadata and tags cannot be
+validated without credentials. Authentication and signature reports discard
+verified plaintext in the worker. Reports have no trusted identity/timestamp
+claim, contain no credentials and are only persisted by an explicit user save.
+Hashing is incremental with a 1 GiB application cap. Signed output retains the
+64 MiB total-container cap. Separate signing/verification worker operations
+also return the signed container or authenticated content for explicit download.
+
 See [draft formats](FILE-FORMAT.md) for the experimental STREAM profile.
 Web Crypto AES-GCM is a per-buffer API, not a streaming file cipher. Bound reads,
 record buffers, WASM memory, and work in flight; never call `file.arrayBuffer()`

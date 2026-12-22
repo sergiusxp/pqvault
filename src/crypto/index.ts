@@ -24,7 +24,9 @@ export {
 export type { Argon2Profile } from './kdf/argon2id';
 export { createIncrementalHash, hashChunks } from './hashing/sha2';
 export type { HashAlgorithm } from './hashing/sha2';
-export { encryptVault, decryptVault } from './formats/vault';
+export { encryptVault, decryptVault, inspectVault } from './formats/vault';
+export { hashFile } from './verification';
+export type { VerificationReport } from './verification';
 export type {
   EncryptionCredential,
   DecryptionCredential,

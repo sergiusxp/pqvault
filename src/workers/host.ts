@@ -7,6 +7,8 @@ import {
   verifySignedFile,
   exportKeyContainer,
   importKeyContainer,
+  inspectVault,
+  hashFile,
 } from '../crypto';
 import type {
   FileMetadata,
@@ -21,6 +23,8 @@ import {
   commitOutput,
 } from '../crypto/formats/common';
 import { CryptoError } from '../crypto/errors';
+import { discardOutput } from '../crypto/verification';
+import type { VerificationReport } from '../crypto/verification';
 import { clearRequestSecrets, parseWorkerRequest, requestId } from './protocol';
 import type {
   WorkerKey,
@@ -156,7 +160,50 @@ export function createCryptoWorkerHost(deliver: Post) {
         post({ id: job.id, type: 'authenticated', metadata });
       },
     };
+    async function report(value: VerificationReport) {
+      const bytes = new TextEncoder().encode(JSON.stringify(value, null, 2));
+      const output = sink(job),
+        metadata = {
+          filename: 'pqvault-verification.json',
+          size: bytes.length,
+        };
+      await transaction(output, async () => {
+        await writeOutput(output, bytes, options);
+        await commitOutput(output, metadata, options);
+      });
+      post({ id: job.id, type: 'complete', metadata });
+    }
     switch (request.type) {
+      case 'hash':
+        await report(
+          await hashFile(
+            request.file,
+            request.algorithm,
+            request.expected,
+            options,
+          ),
+        );
+        return;
+      case 'inspect':
+        await report(await inspectVault(request.file, options));
+        return;
+      case 'signature-report': {
+        const metadata = await verifySignedFile(
+          request.file,
+          provider,
+          getKey(request.key),
+          discardOutput,
+          options,
+        );
+        await report({
+          version: 1,
+          kind: 'signature',
+          status: 'signature-valid',
+          algorithm: 'ML-DSA-65',
+          size: metadata.size,
+        });
+        return;
+      }
       case 'import-container': {
         if (keys.size + 2 > 32) throw new CryptoError('RESOURCE_LIMIT');
         const material = await importKeyContainer(
@@ -265,7 +312,8 @@ export function createCryptoWorkerHost(deliver: Post) {
         post({ id: job.id, type: 'complete', metadata });
         return;
       }
-      case 'decrypt': {
+      case 'decrypt':
+      case 'authenticate': {
         const auth = request.credential;
         const credential =
           auth.mode === 'kem'
@@ -277,11 +325,21 @@ export function createCryptoWorkerHost(deliver: Post) {
         const operation = decryptVault(
           request.file,
           credential,
-          sink(job),
+          request.type === 'authenticate' ? discardOutput : sink(job),
           options,
         );
         if (auth.mode === 'password') new Uint8Array(auth.password).fill(0);
         const metadata = await operation;
+        if (request.type === 'authenticate') {
+          await report({
+            version: 1,
+            kind: 'authentication',
+            status: 'authenticated',
+            algorithm: 'AES-256-GCM',
+            size: metadata.size,
+          });
+          return;
+        }
         post({ id: job.id, type: 'complete', metadata });
         return;
       }
