@@ -101,6 +101,44 @@ afterEach(() => {
 });
 
 describe('Strict worker protocol and opaque key lifecycle', () => {
+  it('exports protected private keys and recovers worker-owned handles after clear', async () => {
+    const client = testHarness();
+    const original = await client.keys('original', 'ML-KEM-768');
+    const password = new TextEncoder().encode('PUBLIC recovery password');
+    await client.host.handle({
+      version: 1,
+      id: 'export',
+      type: 'export-container',
+      key: key(original, 'private'),
+      credential: {
+        mode: 'password',
+        password: password.buffer,
+        profile: 'argon2id-v19-m64-t3-p1',
+      },
+    });
+    expect(password.every((byte) => byte === 0)).toBe(true);
+    expect(
+      client.events.some(
+        (event) => event.id === 'export' && event.type === 'complete',
+      ),
+    ).toBe(true);
+    await client.host.handle({ version: 1, id: 'clear', type: 'clear' });
+    await client.host.handle({
+      version: 1,
+      id: 'recover',
+      type: 'import-container',
+      file: client.output('export'),
+      password: new TextEncoder().encode('PUBLIC recovery password').buffer,
+    });
+    const recovered = client.events.find(
+      (event) => event.id === 'recover' && event.type === 'keys',
+    );
+    if (recovered?.type !== 'keys') throw new Error('Recovery failed');
+    expect(recovered.keys.map((item) => item.fingerprint)).toEqual(
+      original.map((item) => item.fingerprint),
+    );
+    expect(key(recovered.keys, 'private')).not.toBe(key(original, 'private'));
+  });
   it('rejects malformed or oversized responses before consumers stage output', () => {
     for (const body of [
       { type: 'chunk', sequence: -1, bytes: new ArrayBuffer(16) },

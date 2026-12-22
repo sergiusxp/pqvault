@@ -118,6 +118,11 @@ There is one active job, at most 32 retained key handles, and at most 4096 uniqu
 request IDs per worker lifetime; IDs cannot be replayed. Recreate the worker after
 the request budget, rather than silently dropping replay history.
 
+Phase 4 adds protected seed-container `import-container`/`export-container`
+commands, using the explicit encoding and wrapping policy in
+[key management](KEY-MANAGEMENT.md#phase-4-implementation-decision).
+No unprotected private-key export is exposed.
+
 Commands are `generate`, `import` (public/seed), `export-public`, `destroy`,
 `clear`, `encrypt`, `decrypt`, `sign`, `verify`, `cancel` and `ack`. Encryption
 requires an explicit password profile or ML-KEM public handle. Decryption derives

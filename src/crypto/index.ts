@@ -31,6 +31,8 @@ export type {
 } from './formats/vault';
 export { signFile, verifySignedFile } from './formats/signed';
 export type { SignatureSuite } from './formats/signed';
+export { exportKeyContainer, importKeyContainer } from './formats/keys';
+export type { KeyProtection } from './formats/keys';
 export { createMemorySink } from './formats/common';
 export type {
   FileMetadata,

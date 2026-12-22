@@ -16,7 +16,7 @@ import type { SignatureSuite } from '../crypto/formats/signed';
 type Credential =
   | { mode: 'password'; password: ArrayBuffer; profile?: Argon2Profile }
   | { mode: 'kem'; key: string };
-type WorkerRequestBody =
+export type WorkerRequestBody =
   | { id: string; type: 'generate'; algorithm: KeyAlgorithm }
   | {
       id: string;
@@ -28,6 +28,13 @@ type WorkerRequestBody =
   | { id: string; type: 'destroy'; key: string }
   | { id: string; type: 'export-public'; key: string }
   | { id: string; type: 'clear' }
+  | { id: string; type: 'import-container'; file: Blob; password?: ArrayBuffer }
+  | {
+      id: string;
+      type: 'export-container';
+      key: string;
+      credential?: Credential;
+    }
   | { id: string; type: 'cancel' }
   | { id: string; type: 'ack'; sequence: number; ok: boolean }
   | {
@@ -167,7 +174,19 @@ export function clearRequestSecrets(value: unknown): void {
     ) {
       new Uint8Array(data.bytes).fill(0);
     }
-    if (data.type === 'encrypt' || data.type === 'decrypt') {
+    if (
+      data.type === 'import-container' &&
+      data.password instanceof ArrayBuffer &&
+      data.password.byteLength > 0 &&
+      data.password.byteLength <= 1024
+    )
+      new Uint8Array(data.password).fill(0);
+    if (
+      data.type === 'encrypt' ||
+      data.type === 'decrypt' ||
+      data.type === 'export-container'
+    ) {
+      if (!data.credential) return;
       const auth = object(data.credential);
       if (
         auth.password instanceof ArrayBuffer &&
@@ -189,6 +208,37 @@ function parseRequestBody(value: unknown): WorkerRequestBody {
     case 'generate':
       fields(data, ['id', 'type', 'algorithm']);
       return { id, type: data.type, algorithm: algorithm(data.algorithm) };
+    case 'import-container': {
+      const supplied = Object.hasOwn(data, 'password');
+      fields(
+        data,
+        supplied ? ['id', 'type', 'file', 'password'] : ['id', 'type', 'file'],
+      );
+      const input = file(data.file, 65536);
+      return supplied
+        ? {
+            id,
+            type: data.type,
+            file: input,
+            password: buffer(data.password, 1, 1024),
+          }
+        : { id, type: data.type, file: input };
+    }
+    case 'export-container': {
+      const supplied = Object.hasOwn(data, 'credential');
+      fields(
+        data,
+        supplied ? ['id', 'type', 'key', 'credential'] : ['id', 'type', 'key'],
+      );
+      return supplied
+        ? {
+            id,
+            type: data.type,
+            key: identifier(data.key),
+            credential: credential(data.credential, true),
+          }
+        : { id, type: data.type, key: identifier(data.key) };
+    }
     case 'import': {
       fields(data, ['id', 'type', 'algorithm', 'encoding', 'bytes']);
       const algo = algorithm(data.algorithm);

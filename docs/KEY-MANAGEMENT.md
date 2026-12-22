@@ -1,7 +1,7 @@
 # PQVault key management and draft key container
 
-Status: draft container approved for experimental development, not implemented
-or independently reviewed. Phase 2 implements seed-only engine primitives.
+Status: experimental protected seed container implemented in Phase 4;
+not independently reviewed. Expanded-private encoding remains unsupported.
 Updated: 2026-12-22.
 
 ## Key types, ownership and recovery
@@ -143,7 +143,28 @@ not private bytes or a successful imported state.
 Test generation -> protected export -> worker clear -> import -> operation
 using official primitive vectors and independent encoding interoperability
 where claimed. Include incorrect passwords, tampered fields, malformed UTF-8
-where relevant, mismatched key types, limits and cancelled exports. No such
-container features or tests exist yet. Engine seed/public import/export,
+where relevant, mismatched key types, limits and cancelled exports. Phase 4
+implements the seed-container subset below. Engine seed/public import/export,
 ownership, destruction, usage separation and operations are tested separately;
-container fixtures and independent encoding interoperability remain future work.
+independent encoding interoperability remains future work.
+
+## Phase 4 implementation decision
+
+The approved draft reserved encoding `1` for raw public / expanded private.
+The experimental implementation adds **encoding `2` for private seeds** rather
+than mislabelling seeds or weakening expanded-private validation. Public-only
+containers use kind `1`, encoding `1`, protection `0`, no payload. Private
+containers use kind `2`, encoding `2`, protection `1`, with 64-byte ML-KEM seeds
+or 32-byte ML-DSA seeds plus a 16-byte authentication tag. Expanded-private and
+unprotected-private containers are rejected. Optional unencrypted private export
+is deliberately unavailable, including in the worker API. Generation time is
+`0` (unknown); no historical date is invented during export.
+
+All other header, wrapping-domain and protected-parameter fields above apply.
+Imports authenticate before expanding seeds, derive the public key anew and
+compare it with the stored public key; fingerprints are recomputed. Passwords
+require an explicit bounded profile on export. Workers expose `import-container`
+and `export-container`; private bytes never return to React. Recovery tests
+destroy original handles, reimport protected containers and perform the relevant
+KEM/signature operation, with wrong-password, corruption, framing and cancellation
+checks. These proprietary seed containers do not claim SPKI/PKCS#8 interoperability.

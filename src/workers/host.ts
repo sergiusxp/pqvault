@@ -5,6 +5,8 @@ import {
   encryptVault,
   signFile,
   verifySignedFile,
+  exportKeyContainer,
+  importKeyContainer,
 } from '../crypto';
 import type {
   FileMetadata,
@@ -13,6 +15,11 @@ import type {
   TransactionalSink,
 } from '../crypto';
 import { randomBytes } from '../crypto/bytes';
+import {
+  transaction,
+  writeOutput,
+  commitOutput,
+} from '../crypto/formats/common';
 import { CryptoError } from '../crypto/errors';
 import { clearRequestSecrets, parseWorkerRequest, requestId } from './protocol';
 import type {
@@ -61,6 +68,18 @@ export function createCryptoWorkerHost(deliver: Post) {
   function clearKeys() {
     for (const key of keys.values()) provider.destroyKey(key);
     keys.clear();
+  }
+  function register(material: KeyHandle[], id: string): void {
+    try {
+      post({ id, type: 'keys', keys: material.map(storeKey) });
+    } catch (error) {
+      for (const key of material) {
+        for (const [storedId, stored] of keys)
+          if (stored === key) keys.delete(storedId);
+        provider.destroyKey(key);
+      }
+      throw error;
+    }
   }
   function exchange(
     job: Job,
@@ -138,6 +157,44 @@ export function createCryptoWorkerHost(deliver: Post) {
       },
     };
     switch (request.type) {
+      case 'import-container': {
+        if (keys.size + 2 > 32) throw new CryptoError('RESOURCE_LIMIT');
+        const material = await importKeyContainer(
+          provider,
+          request.file,
+          request.password ? new Uint8Array(request.password) : undefined,
+          options.signal,
+        );
+        register(material, job.id);
+        return;
+      }
+      case 'export-container': {
+        const auth = request.credential;
+        if (auth && (auth.mode !== 'password' || !auth.profile))
+          throw new CryptoError('INVALID_MESSAGE');
+        const protection =
+          auth?.mode === 'password' && auth.profile
+            ? { password: new Uint8Array(auth.password), profile: auth.profile }
+            : undefined;
+        const blob = await exportKeyContainer(
+          provider,
+          getKey(request.key),
+          protection,
+          options.signal,
+        );
+        const output = sink(job);
+        const metadata = { filename: 'pqvault-key.pqvkey', size: blob.size };
+        await transaction(output, async () => {
+          await writeOutput(
+            output,
+            new Uint8Array(await blob.arrayBuffer()),
+            options,
+          );
+          await commitOutput(output, metadata, options);
+        });
+        post({ id: job.id, type: 'complete', metadata });
+        return;
+      }
       case 'generate':
       case 'import': {
         const count =
@@ -161,16 +218,7 @@ export function createCryptoWorkerHost(deliver: Post) {
             ),
           ];
         }
-        try {
-          post({ id: job.id, type: 'keys', keys: material.map(storeKey) });
-        } catch (error) {
-          for (const key of material) {
-            for (const [id, stored] of keys)
-              if (stored === key) keys.delete(id);
-            provider.destroyKey(key);
-          }
-          throw error;
-        }
+        register(material, job.id);
         return;
       }
       case 'destroy':
