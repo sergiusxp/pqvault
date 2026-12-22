@@ -7,17 +7,38 @@ Owner: Sergio Meloni. No independent review or production approval has occurred.
 
 The [master specification](SPEC.md) is the requirements source. Phase 1 delivers
 architecture and an executable toolchain, not cryptographic features. The current
-React page is an English-only, noindex architecture preview with no file, key,
-password, encryption, or verification controls. It does not claim multilingual,
-offline, security-header, or production readiness.
+React application now has English experimental encryption, decryption, key
+management, verification and signing controls (Phase 6). It does not claim
+multilingual, packaged-offline, deployment-header or production readiness.
 
 The owner approved an experimental Noble JavaScript provider behind a replaceable
 adapter. This is an explicit development-only exception to the original audited
 WASM requirement, not a production approval. **Production remains blocked until
 an audited provider and the remaining release gates are satisfied.** See
 [dependency evidence](CRYPTOGRAPHY.md). Phase 2 implements engine primitives only;
-Phase 3 adds experimental containers and dedicated workers. User workflows and
-the filesystem/download broker remain later phases.
+Phase 3 adds experimental containers and dedicated workers. Phases 4-6 add
+protected seed containers, verification reports and the browser UI/broker.
+The user-selected filesystem adapter remains outstanding; oversized output
+is rejected, never silently buffered or staged.
+
+## Phase 6 UI and broker decisions
+
+The UI uses uncontrolled password inputs, File references outside React state,
+opaque key handles and public fingerprints. The broker validates every worker
+response, job ID, output sequence and authentication/commit lifecycle. It creates
+the bounded output Blob before acknowledging commit and exposes it only after
+the worker completes. No output is automatically saved. Download names are
+sanitized; URLs expire after 60 seconds and are revoked on replacement/clear.
+Clear/cancel terminates the worker and discards all handles and temporary output.
+Channel errors, invalid messages and timeouts fail closed and invalidate keys.
+This is best-effort cleanup, not guaranteed erasure.
+
+i18next/react-i18next are exact-pinned local dependencies; English strings live
+in the catalog before additional languages are added. Dark/light themes use
+CSS attributes, not inline style injection. Navigation retains the active
+worker's handles without putting secrets in routes/storage. The current UI
+intentionally refuses outputs above 64 MiB; user-directed filesystem streaming
+remains an explicit implementation gap, not an unbounded fallback.
 
 ## Environment and scaffold decisions
 

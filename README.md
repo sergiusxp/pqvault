@@ -3,7 +3,7 @@
 Your files. Your keys. Your privacy.
 
 Open-source, browser-based post-quantum cryptographic security platform.
-**Experimental engine development. The UI remains an architecture preview.**
+**Experimental local application. Not production-ready or independently audited.**
 Do not use this project to protect real files or keys.
 
 ## Architecture review
@@ -25,7 +25,9 @@ are experimentally implemented drafts, not reviewed or stable protocols.
 operations, raw-public/seed key primitives, Web Crypto AES-256-GCM and
 HKDF-SHA-384, Argon2id and incremental SHA-256/384/512. Phase 3 adds experimental
 encrypted/signed containers, transactional output interfaces and dedicated
-workers without UI integration. In particular, bounded-message HashML
+workers. Phase 4 adds protected seed key containers; Phase 5 adds verification
+reports; Phase 6 provides the English responsive UI and bounded worker broker.
+In particular, bounded-message HashML
 support is **not** large-file signature support. See
 [implementation limits and dependency evidence](docs/CRYPTOGRAPHY.md).
 
