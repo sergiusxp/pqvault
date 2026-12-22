@@ -1,6 +1,7 @@
 # PQVault key management and draft key container
 
-Status: experimental Phase 1 proposal, not implemented or independently reviewed.
+Status: draft container approved for experimental development, not implemented
+or independently reviewed. Phase 2 implements seed-only engine primitives.
 Updated: 2026-12-22.
 
 ## Key types, ownership and recovery
@@ -35,6 +36,30 @@ bytes, never a library-specific seed. FIPS 203 ML-KEM-768 uses 1184-byte public,
 ML-DSA-65 uses 1952-byte public, 4032-byte expanded private and 3309-byte
 signatures. Seed and expanded-key encodings must never be accepted
 interchangeably merely because a provider accepts both.
+
+### Phase 2 seed-only primitives
+
+The experimental adapter imports/exports private material explicitly as
+`encoding: "seed"`: 64 bytes for ML-KEM-768 (`d || z`), 32 bytes for ML-DSA-65.
+Upstream key generation expands the seed and produces a matching public key.
+It imports/exports public bytes as `encoding: "raw-public"`, with exact standard
+lengths and upstream canonical ML-KEM public-key checks.
+
+Expanded-private import is deliberately unavailable: the selected provider's
+public-key extraction alone is not full expanded-private validation. Do not
+silently accept or re-label seeds as draft container encoding `1`. A future
+seed container needs its own explicit reviewed encoding identifier/version and
+interoperability fixtures, or a provider with adequate expanded-key validation.
+No `.pqvkey` parsing, serialization, protected export or UI confirmation exists
+in Phase 2. Raw seed export is an explicit low-level operation, not a production
+user-facing unencrypted download.
+
+Keys are currently owned by provider WeakMaps, not a worker (workers are later
+work). Public/private frozen handles are separate and bound to that provider.
+Destroying a private handle best-effort wipes owned seed/expanded/public copies
+and invalidates it without invalidating the separate public handle. Explicit
+exports return caller-owned copies; callers must clear them. Handles do not
+isolate a compromised script, force GC or revoke browser-native CryptoKeys.
 
 ## Fingerprints
 
@@ -118,4 +143,6 @@ Test generation -> protected export -> worker clear -> import -> operation
 using official primitive vectors and independent encoding interoperability
 where claimed. Include incorrect passwords, tampered fields, malformed UTF-8
 where relevant, mismatched key types, limits and cancelled exports. No such
-features or tests exist yet; key container fixtures follow format approval.
+container features or tests exist yet. Engine seed/public import/export,
+ownership, destruction, usage separation and operations are tested separately;
+container fixtures and independent encoding interoperability remain future work.

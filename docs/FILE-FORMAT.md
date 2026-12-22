@@ -1,6 +1,6 @@
 # PQVault draft file and signature formats
 
-Status: **experimental design candidate, not an implemented or stable protocol**.
+Status: **approved for experimental development, not an implemented or stable protocol**.
 Updated: 2026-12-22. No independent review, reproducible container vectors or
 interoperability evidence exists yet. Do not use this draft to protect real data.
 

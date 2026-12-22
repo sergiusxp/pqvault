@@ -1,6 +1,6 @@
 # PQVault technical architecture
 
-Status: Phase 1 proposal, awaiting owner approval. Updated: 2026-12-22.
+Status: experimental architecture approved for Phase 2 on 2026-12-22.
 Owner: Sergio Meloni. No independent review or production approval has occurred.
 
 ## Scope and implementation boundary
@@ -11,10 +11,12 @@ React page is an English-only, noindex architecture preview with no file, key,
 password, encryption, or verification controls. It does not claim multilingual,
 offline, security-header, or production readiness.
 
-The next phase must not begin until the decisions below are approved. In
-particular, **no reviewed, maintained, audited browser WASM PQC distribution has
-been approved**. Installing a convenient unaudited library would not satisfy the
-specification. See [dependency evidence](CRYPTOGRAPHY.md).
+The owner approved an experimental Noble JavaScript provider behind a replaceable
+adapter. This is an explicit development-only exception to the original audited
+WASM requirement, not a production approval. **Production remains blocked until
+an audited provider and the remaining release gates are satisfied.** See
+[dependency evidence](CRYPTOGRAPHY.md). Phase 2 implements engine primitives only;
+containers, workers and user workflows remain later phases.
 
 ## Environment and scaffold decisions
 
@@ -22,7 +24,8 @@ The inspected repository contained only a placeholder README and no existing
 application, instruction files, lockfile, CI, or deployment configuration.
 The development host is macOS with Node 26.7.0 and npm 11.19.0.
 
-React 19.3.1 and React DOM 19.3.1 are the only runtime packages. Tooling is
+React 19.3.1/React DOM 19.3.1 form the UI runtime; Phase 2 additionally pins
+Noble post-quantum 0.8.0 and hashes 2.5.0 for the isolated engine. Tooling is
 exact-pinned in `package.json`: Vite 8.4.4, TypeScript 6.0.2, Vitest 5.1.2,
 ESLint 10.17.0, typescript-eslint 8.75.0, Prettier 3.10.3, the React Vite
 plugin, React lint plugins, and TypeScript definitions. TypeScript 7.1.2 was
@@ -43,8 +46,9 @@ Strict types include checked indexed access, exact optional properties, no
 implicit returns, and unused-code checks. ESLint uses type-aware rules and
 rejects eval-like execution. A server-rendered smoke test checks the preview's
 unavailable-feature disclosure, not browser behavior or cryptographic correctness.
-No cryptographic package, i18next, router, service worker, or prerender plugin is
-installed before its implementation phase.
+Phase 2 adds published-vector and engine lifecycle tests; these Node tests are
+not browser or application-security validation. No i18next, router,
+service worker, or prerender plugin is installed before its implementation phase.
 
 ## Static application and module boundaries
 
@@ -116,7 +120,7 @@ files or plaintext. A standard Blob download fallback is limited to 64 MiB total
 output, including overhead, because it retains the completed result in memory.
 The limit must be measured and lowered where necessary, never silently exceeded.
 
-Larger decryption requires a separately approved user-selected transactional
+Larger decryption uses the approved user-selected transactional
 File System Access output. First authenticate the entire input without releasing
 plaintext. Then reread the same immutable File snapshot and authenticate again
 while writing to the browser's temporary output, closing/committing only after
@@ -225,17 +229,28 @@ Release tests must fetch direct deep URLs, not only navigate client-side.
 
 ## Hosting and security-header architecture
 
-Recommend Cloudflare Pages static hosting after owner approval. Its `_headers`
-file supports HTTP response headers for static assets. Do not add Functions,
-Workers processing user data, third-party scripts, or Cloudflare analytics.
-Verify optional platform-injected features (for example browser insights or
-email obfuscation) are disabled. Provider logs remain a privacy disclosure.
+Approved hosting: the owner's own static Nginx/Caddy origin behind the Cloudflare
+reverse proxy, rather than Cloudflare Pages. The origin sets all security headers
+on successful and error responses; verify those headers again at the public edge.
+Use Cloudflare SSL **Full (strict)**, a valid origin certificate, and a firewall
+limited to maintained Cloudflare address ranges plus authenticated origin access
+where available. Prevent direct-origin bypass, including alternate DNS names and
+IPv6. Keep administrative access separately restricted.
+
+Disable Rocket Loader, Email Obfuscation, Web Analytics/Browser Insights, Zaraz,
+and Auto Minify. Do not inject third-party scripts, add processing endpoints or
+allow Cloudflare features to rewrite reviewed application assets. Cloudflare
+terminates visitor TLS and is therefore a trusted code-delivery intermediary:
+it can observe normal requests and modify delivered assets. Neither TLS nor an
+origin CSP protects against a malicious delivery proxy. Both edge and origin
+access-log retention require a privacy disclosure. Deployment hardening is a
+later phase; this document does not claim any live configuration was changed.
 
 | Option                          | Assessment                                                                                                                   |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare Pages                | Recommended static deployment; `_headers`, custom domain, HTTPS, preview/rollback; verify actual edge responses              |
+| Cloudflare Pages                | Alternative not selected; `_headers` applies to Pages, not to the approved reverse-proxy origin                              |
 | GitHub Pages alone              | Static hosting but no general custom response-header configuration; unacceptable without a separately managed enforcing edge |
-| Nginx/Caddy static origin       | Full header control; operator owns patching, TLS, logging policy, rollback and uptime                                        |
+| Nginx/Caddy + Cloudflare proxy  | Approved; origin owns headers, patching, TLS, logging, rollback and uptime; edge must preserve assets and headers            |
 | Other static hosts with headers | Possible if production enforcement, offline assets, privacy and rollback are verified; no vendor lock-in assumed             |
 
 Use an HTTP CSP header, not a meta-only policy (meta cannot enforce
@@ -272,9 +287,11 @@ controls. There is no service worker in Phase 1.
 
 ## Validation and release gates
 
-Phase 1 runs lint, strict typecheck, one smoke test and production build. These
-checks do not validate crypto, privacy, browser compatibility, headers,
-prerendering or translations. Later gates include:
+Phase 1 established lint, strict types, a smoke test and production build.
+Phase 2 adds 36 ACVP samples, NIST/RFC/published KDF/hash vectors and focused
+engine validation/lifecycle tests, with source provenance and local Argon2
+measurements. These are not exhaustive cryptographic validation or evidence of
+browser privacy, headers, prerendering or translations. Later gates include:
 
 1. Approved provider provenance/license/audit evidence; official vectors and
    independent interoperability against exact pinned revisions.
@@ -293,19 +310,19 @@ prerendering or translations. Later gates include:
 There are no Actions, remote repository, branch-protection settings, deployment,
 DNS changes or release artifacts in this phase.
 
-## Approval decisions and recommendations
+## Owner decisions recorded on 2026-12-22
 
-| Decision needing approval                      | Recommendation                                                                                                                                 |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Audited WASM requirement vs available evidence | Preserve the requirement; block production PQC, seek a maintained audited WASM build and review its JS/FFI packaging; no silent Noble fallback |
-| Development-only JS PQC backend                | Allow only an explicitly experimental adapter if the owner approves a spec exception; do not install it as approved crypto now                 |
-| Experimental file format                       | Approve the draft for specialist review, not production implementation or stable interoperability                                              |
-| Large-file output / plaintext staging          | Approve transactional user-directed saves with explicit disk-staging disclosure; cap other browsers at 64 MiB                                  |
-| Signed large files                             | Prefer standardized HashML-DSA-65/SHA-512 after provider interoperability confirmation, with a distinct suite ID; no homegrown hash-then-sign  |
-| Argon2 parameters                              | Benchmark the bounded profiles before selecting a default; never silently lower work factors                                                   |
-| Hosting                                        | Cloudflare Pages static assets with tested headers; no backend or injected services                                                            |
-| Locale URLs and root                           | Approve the manifest/root policy, with native review before publishing six locales                                                             |
-| Phase 2                                        | Begin only after the above decisions and cryptographic-provider acceptance are recorded                                                        |
+| Decision                   | Approved scope / remaining gate                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| PQC backend                | Experimental exact-pinned Noble behind a swappable adapter; explicitly not production-ready                      |
+| Audited WASM requirement   | Remains a production gate; the JS development exception is not an audit or certification                         |
+| File and signature formats | Drafts approved as experimental; specialist review still required before stable use                              |
+| Large-file output          | Two-pass user-selected transactional save, explicit plaintext disk-staging disclosure; 64 MiB Blob cap elsewhere |
+| Large-file signatures      | Standardized HashML-DSA-65/SHA-512; no custom hash-then-sign construction                                        |
+| Argon2id                   | Benchmark bounded profiles before selecting defaults; no silent reduction                                        |
+| Hosting                    | Owner-operated Nginx/Caddy origin behind hardened Cloudflare proxy, origin headers verified at edge              |
+| Locale URLs and root       | Table and root policy approved; native-language review still required before publication                         |
+| Phase 2                    | Engine-only implementation approved; do not start Phase 3 containers or UI workflows                             |
 
 ## References
 

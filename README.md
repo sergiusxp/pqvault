@@ -3,8 +3,8 @@
 Your files. Your keys. Your privacy.
 
 Open-source, browser-based post-quantum cryptographic security platform.
-**Phase 1 architecture preview only. Cryptographic operations are not implemented.**
-Do not use this scaffold to protect files or keys.
+**Experimental engine development. The UI remains an architecture preview.**
+Do not use this project to protect real files or keys.
 
 ## Architecture review
 
@@ -16,10 +16,17 @@ Do not use this scaffold to protect files or keys.
 - [Experimental file and signature formats](docs/FILE-FORMAT.md).
 - [Key management and experimental key format](docs/KEY-MANAGEMENT.md).
 
-No cryptographic provider is approved. The audited, maintained WASM requirement
-remains an unresolved gate; available JS/WASM candidates must not be described
-as audited production dependencies. File protocols are unreviewed drafts.
-Phase 2 requires architecture approval.
+The owner approved an experimental Noble JavaScript provider for Phase 2,
+behind a replaceable adapter. This is not a production approval: the audited,
+maintained WASM requirement remains an unresolved release gate. File protocols
+are experimentally approved drafts, not reviewed or implemented protocols.
+
+`src/crypto` contains isolated ML-KEM-768/ML-DSA-65 and bounded HashML-DSA-65
+operations, raw-public/seed key primitives, Web Crypto AES-256-GCM and
+HKDF-SHA-384, Argon2id and incremental SHA-256/384/512. There are no file
+workflows, containers or workers yet. In particular, bounded-message HashML
+support is **not** large-file signature support. See
+[implementation limits and dependency evidence](docs/CRYPTOGRAPHY.md).
 
 ## Local development
 
@@ -45,9 +52,16 @@ npm audit
 ```
 
 `npm run format` formats source and docs but deliberately excludes the verbatim
-master specification. The smoke test checks the preview disclosure; it does not
-test cryptography, browser privacy, network isolation, accessibility, SEO or
-production security headers.
+master specification. Tests include 36 pinned NIST ACVP samples, four NIST
+AES-GCM cases, seven published SHA-384 HKDF cases, RFC reference values and
+engine lifecycle/validation cases. See [fixture provenance](tests/vectors/README.md).
+These Node tests do not establish browser compatibility, privacy, accessibility,
+production headers, an audit or certification.
+
+`npm run vectors:vendor` explicitly regenerates public fixtures and requires
+Python 3 for the NIST response ZIP. It is not part of normal tests or builds.
+`npm run benchmark:argon2` measures the three bounded profiles with synthetic
+inputs. No production password-KDF default has been chosen.
 
 Installation was verified using the environment's configured package registry.
 Direct public npm access had transport/version-resolution errors; a clean
@@ -57,9 +71,11 @@ does not commit registry credentials or depend on an internal registry URL.
 
 ## Status and license
 
-No GitHub repository was created, no code was pushed, and nothing was deployed
-in Phase 1. Six-language UI, workers, crypto, offline distribution, CI and
-security headers remain future work. There has been no independent audit or
-FIPS 140-3 validation, and this is not production-ready.
+No code has been pushed and nothing has been deployed. The approved hosting is
+the owner's Nginx/Caddy static origin behind a hardened Cloudflare proxy;
+[origin/edge requirements](docs/ARCHITECTURE.md#hosting-and-security-header-architecture)
+are documented, not applied to a live server. Six-language UI, workers, file/key
+containers, offline distribution, CI and security headers remain future work.
+There has been no independent audit or FIPS 140-3 validation.
 
 Copyright 2026 Sergio Meloni. Licensed under [Apache-2.0](LICENSE).

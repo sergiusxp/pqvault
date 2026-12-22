@@ -1,7 +1,8 @@
 # Cryptographic architecture and dependency evaluation
 
-Status: Phase 1 research, 2026-12-22. No crypto package is installed or approved.
-This document selects integration requirements, not new cryptographic primitives.
+Status: experimental Phase 2 engine, 2026-12-22. The owner approved a Noble JS
+development exception, not production use or an audited-WASM compliance claim.
+All primitives are delegated to established libraries/browser APIs.
 
 ## Primitive policy
 
@@ -21,7 +22,8 @@ Never use Math.random or a userspace replacement entropy source.
 ## Evidence and candidates
 
 Package versions below are the environment registry's exact responses on the
-research date, not selected dependencies. GitHub release metadata is recorded
+research date. Selected experimental dependencies are identified below;
+GitHub release metadata is recorded
 separately because it did not always match the registry. Source README claims
 describe upstream, not an audit performed by PQVault.
 
@@ -40,11 +42,14 @@ WASM boundary. A scanner, test suite, release signature or reproducibility study
 is not an independent security audit. npm MIT metadata does not remove embedded
 source attribution obligations. Exact shipped files need a license inventory.
 
-The latest Noble registry/GitHub mismatch and public-registry transport failures
-must be resolved before locking any crypto version. We have verified package
-metadata and upstream statements, not tarball-to-source reproducibility.
+The registry/GitHub mismatch and public-registry transport failures remain
+release gates, not silently resolved evidence. Experimental pins are
+`@noble/post-quantum@0.8.0` and `@noble/hashes@2.5.0`; PQ transitively pins
+`@noble/curves@2.5.0` and hashes 2.5.0. All three are MIT. The lockfile records
+integrities, not tarball-to-source reproducibility or an independent audit.
+No hash-wasm package or WASM artifact is installed.
 
-## Recommended integration decision
+## Approved experimental integration
 
 Preserve the audited, maintained WASM requirement and keep production PQC gated.
 Request review evidence tied to exact ML-KEM/ML-DSA sources, compiler and WASM/FFI
@@ -53,11 +58,10 @@ ML-KEM/ML-DSA. A reproducible wrapper over established sources is an option only
 with explicit approval and independent wrapper/build review, not an approval
 shortcut.
 
-An owner-approved experimental JS adapter could use Noble for functional
-development and official-vector checks, clearly marked as a deviation from the
-WASM requirement. This recommendation is **not permission to install or publish
-it as an approved provider**. Keep provider capabilities and key encodings behind
-typed adapters; no runtime remote code or crypto-package CDN.
+The owner approved Noble for experimental functional development and
+official-vector checks behind `PqcProvider`. Its metadata explicitly reports
+experimental/unaudited status. There is no runtime remote code, provider
+auto-selection, entropy override, native-PQC fallback or crypto-package CDN.
 
 Prefer Web Crypto for AES-GCM and HKDF-SHA-384. `subtle.digest` accepts the whole
 message and cannot meet bounded-memory large-file hashing. Prefer vetted
@@ -66,23 +70,65 @@ reviewed WASM artifact used for Argon2 if it satisfies both needs. Do not select
 Noble's JS Argon2 as a performance workaround, and do not replace required
 Argon2id with scrypt/PBKDF2 silently.
 
+Phase 2 uses Noble hashes' Argon2id **as a deliberate experimental selection**:
+it is already a pinned dependency, supports bounded asynchronous operation and
+the RFC 9106 secret/associated-data test inputs, and avoids adding an unreviewed
+WASM wrapper. The inspected hash-wasm wrapper lacks associated-data input for
+the full RFC case; no independent audit was established for it either. This is
+not evidence that JS is faster or that current Noble Argon2 is audited. The
+historical hashes 1.0.0 audit does not establish review of hashes 2.5.0/Argon2.
+Production selection and target-browser/mobile measurements remain open.
+
+## Implemented engine contract and limits
+
+The engine has no React, file I/O, network, storage or UI dependencies.
+
+| Area              | Implemented contract                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keys              | Provider-owned frozen opaque handles; generation, raw public import/export, private **seed-only** import/export, public fingerprints, explicit best-effort destruction. Separate ML-KEM/ML-DSA usages and provider ownership are checked.                                                                                    |
+| Key validation    | Exact sizes; upstream ML-KEM canonical public validation; private seeds regenerate complete matching pairs via upstream keygen. Expanded private import is unavailable rather than pretending length/extracted public bytes validate it.                                                                                     |
+| Signatures        | Pure ML-DSA-65 and standardized HashML-DSA-65/SHA-512 through upstream external interfaces, explicit mode/context, maximum context 255 bytes and message 64 MiB. No custom prehash encoding.                                                                                                                                 |
+| AES-GCM           | Nonextractable 256-bit Web Crypto keys; fresh CSPRNG 96-bit nonce; 128-bit tag; AAD up to 64 KiB; plaintext up to 1 MiB per invocation. Plaintext is returned only after Web Crypto authentication succeeds.                                                                                                                 |
+| Nonce lifetime    | Per imported CryptoKey, reserve nonce before awaiting, reject a repeated RNG result and cap encryption at 1024 invocations. Reimporting raw bytes creates a separate handle/history; callers must use fresh operation keys and not bypass the lifetime contract by reimport. This is **not** the draft STREAM record cipher. |
+| HKDF              | SHA-384 via Web Crypto; 1..64 output bytes, bounded inputs. Operation helper binds distinct versioned stream/wrap domains and the 48-byte header digest, with 32-byte input keying material and salt. Fresh operation salts/keys are the future workflow's responsibility.                                                   |
+| Hashes            | Incremental SHA-256/384/512, maximum update 1 MiB and cumulative input 1 GiB. Async-iterable helper provides backpressure, cooperative cancellation and cleanup, not File/Blob processing.                                                                                                                                   |
+| Errors and memory | Fixed engine codes; upstream PQ errors replaced without logging inputs/causes. Owned password/IKM/plaintext/message copies are wiped in finally paths; key destruction invalidates handles. Caller-owned bytes/results remain the caller's responsibility. No guaranteed JS/native-key erasure.                              |
+
+Seed encodings are **not** draft `.pqvkey` encoding 1; see
+[key encoding boundary](KEY-MANAGEMENT.md#phase-2-seed-only-primitives).
+Explicit raw seed export is a low-level primitive, not a protected user export.
+No key containers/password wrapping, file parser, record chaining, output save,
+worker broker or UI has been implemented.
+
+The selected HashML API accepts a whole message; it does not expose a reviewed
+streaming/precomputed-digest interface. Therefore the engine deliberately caps
+messages at 64 MiB and **does not claim the approved large-file signature feature
+is implemented**. Resolving that provider interface is a later integration gate;
+do not emulate it by signing a custom SHA-512 digest with pure ML-DSA.
+PQC operations are synchronous; production use must be inside workers. Argon2
+cancellation is cooperative; no hard real-time cancellation bound is promised.
+
 ## Argon2id resource and password policy
 
-Proposed versioned profiles for measurement, not tuned production defaults:
-Argon2id version 0x13, 16-byte random salt, 32-byte output, one lane;
-64 MiB / 3 passes as initial benchmark candidate, up to 256 MiB / 10 passes
-only through reviewed profiles. The final supported set should be an explicit
-allowlist, not any value below a numerical ceiling. Reject unexpected versions,
-invalid lane/memory relationships, out-of-policy costs and oversized passwords
-before invoking WASM or allocating its heap. No downgrade on memory failure;
-show a localized unsupported/resource-limit error.
+The implemented versioned allowlist is Argon2id 0x13, 16-byte random salt,
+32-byte output, p=1, t=3 and memory 64/128/256 MiB. An explicit profile is
+required; there is no default. Reject arbitrary profile IDs and empty or
+over-1024-byte passwords before allocation. One derivation runs per module,
+with a 256 MiB algorithm-memory ceiling; this is not a total browser-memory cap.
+There is no silent downgrade on resource failure.
 
-Benchmark on target low-memory devices, account for WASM heap and copies, and
+Benchmark on target low-memory devices, account for algorithm memory and copies, and
 use a single expensive worker. A synchronous KDF needs worker termination for
 prompt cancellation. Password bytes are UTF-8, no implicit normalization or
 trimming; the UI must explain this. Proposed maximum is 1024 encoded bytes.
 Do not persist the password or saved hashing state. Changing password encoding
 or KDF semantics requires a new documented version/profile.
+
+`npm run benchmark:argon2` was run on macOS/arm64, Node 26.7.0 at
+2026-12-22T17:40:26.965Z. One sequential synthetic-input run per profile,
+without warmup: 64 MiB **352 ms**, 128 MiB **648 ms**, 256 MiB **1223 ms**.
+These are local wall-clock observations, not browser/mobile performance,
+percentiles, memory measurements or a basis for a production default.
 
 ## Official standards and vector acquisition
 
@@ -122,10 +168,15 @@ digest and usage/license notices in the eventual fixture manifest, and join
 interfaces from public APIs, pure/prehash variants, contexts and randomized
 signing options. Deterministic test entropy must never reach production.
 
-Phase 2 must execute the relevant final-standard cases against the pinned
-provider, including positive/negative functional cases, then test independent
-implementation interoperability. Phase 1 only confirmed availability and
-registration content: **no cryptographic vectors have been executed**.
+Phase 2 vendors and executes 36 selected FIPS203/FIPS204 ACVP cases against
+the pinned dependency/adapter, including pure/prehash and
+deterministic/randomized signing and valid/invalid verification samples.
+Four NIST AES-256-GCM KATs, seven published SHA-384 HKDF cases, RFC 9106
+Argon2id, RFC 5869 SHA-256 reference and RFC 6234 SHA-2 values are also tested.
+Exact sources, hashes, IDs, license notices and coverage boundaries are in
+[fixture provenance](../tests/vectors/README.md). Tests run offline on Node.
+Remaining gates include full relevant suites/errata review, independent
+implementation interoperability and production-browser validation.
 Passing public sample vectors is not ACVP certification, exhaustive validation
 or FIPS 140-3 validation.
 
@@ -153,15 +204,15 @@ do not produce a separate misleading "decapsulation valid" success state.
 Signature verification establishes correspondence to the supplied key and exact
 signed bytes, not real-world signer identity.
 
-For large files, propose standardized HashML-DSA-65 with SHA-512 under a separate
-suite identifier and documented context, if the selected provider supports the
-FIPS interface. Signing a hand-rolled file hash with pure ML-DSA is not the same
-thing and is not an implicit fallback.
+The owner approved standardized HashML-DSA-65 with SHA-512 for large files under
+a separate suite/context. The current bounded-message implementation supports
+the standard interface but not streaming large files. Signing a hand-rolled file
+hash with pure ML-DSA is not the same thing and is not an implicit fallback.
 
 ## Review and limitations
 
-The format, Argon2 profiles, streaming limits, provider selection and output
-policy remain unapproved. No independent review of PQVault has occurred.
+Experimental format/provider/output decisions are approved; production audit,
+protocol review and measured browser defaults are not. No independent review of PQVault has occurred.
 Browser JS/WASM cannot promise universal constant-time behavior, perfect buffer
 erasure, protection from malicious same-origin scripts or trustworthy hosting.
 

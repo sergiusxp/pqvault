@@ -19,9 +19,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "vectors:vendor": "node scripts/vendor-vectors.ts",
+    "benchmark:argon2": "node scripts/benchmark-argon2.ts"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
