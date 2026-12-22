@@ -1,7 +1,7 @@
 # PQVault threat model
 
-Status: experimental design approved for Phase 2; no independent audit or production approval.
-Updated: 2026-12-22. Scope: the proposed system, not a claim of implemented controls.
+Status: experimental design approved through Phase 3; no independent audit or production approval.
+Updated: 2026-12-22. Scope: the proposed system; implemented evidence is identified below.
 
 ## Assets and trust boundaries
 
@@ -104,10 +104,28 @@ draft formats for continued development; the audited-provider requirement and
 independent protocol review remain production gates. Phase 2 includes selected
 published-vector correctness and primitive validation/lifecycle/cancellation
 tests on Node. Later phases need broader vector/independent interoperability,
-container malformed-input tests, browser bounded-memory/cancellation measurements,
+production browser bounded-memory/cancellation measurements,
 production browser privacy/header checks, key export/reimport recovery tests,
 release provenance, and independent protocol/application review.
 
-Phase 2 adds isolated cryptographic primitives only, not file parsing, operation
-workers, caching or deployment. Controls above remain requirements unless
-specific implementation and test evidence is recorded.
+Phase 3 adds bounded experimental encrypted/signed parsing, STREAM record
+composition, whole-input authentication before plaintext output, two-pass
+transactional decryption and dedicated worker protocols. Tests cover malformed
+framing, truncation/reorder/duplication/modification, wrong credentials, bounded
+output, cancellation, backpressure and commit acknowledgements. Buffer bounds
+are application contracts, not measurements of total browser/native/GC memory.
+There is no UI/download broker, filesystem adapter, caching or deployment yet.
+An external sink must implement atomic commit/abort correctly; a worker cannot
+revoke completed files or guarantee rollback after an acknowledged commit,
+lost commit acknowledgement or process crash. Controls above remain requirements
+unless specific implementation and test evidence is recorded.
+
+A separate manual check built the actual Vite module-worker factory and response
+validator and ran them in the app's WebKit browser context (reported Safari 27.0
+user agent) on secure localhost, with self-hosted scripts/workers and
+`connect-src 'none'`. Both encryption modes and HashML signing/verification
+round-tripped 1,048,579 bytes; empty-file encryption/decryption also passed.
+Every response was schema-validated, plaintext followed whole-input
+authentication, and completion followed commit acknowledgement. This is one
+synthetic workflow check, not the full browser/mobile matrix, production
+privacy/header testing, filesystem-commit validation or a memory benchmark.

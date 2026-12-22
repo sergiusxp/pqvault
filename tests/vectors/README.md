@@ -49,3 +49,30 @@ RFC numeric test values are transcribed, not their reference implementations.
 AES-GCM vectors come from NIST, not a purported RFC AES-GCM vector or GCM-SIV.
 The original NIST acknowledgement and complete ACVP license notice are retained;
 derived selection/repackaging is identified as a modification in that notice.
+
+## PQVault experimental format vectors
+
+`pqvault-v1.json` is **PQVault-generated**, not NIST material or independent
+protocol approval. It contains public test seeds/password, explicit captured
+entropy buffers and input generation rules. Never use these values to protect
+data. Production APIs have no deterministic-entropy override; the generator mocks
+the browser RNG only inside its test context.
+
+Regenerate with:
+
+```sh
+PQVAULT_UPDATE_FIXTURES=1 npm test -- src/crypto/formats.test.ts
+```
+
+Fourteen cases cover both encryption modes at 0/1/17/1MiB-1/1MiB/1MiB+1 bytes,
+Unicode names and both attached signature suites. Small cases retain full
+container hex. Large cases retain exact-output SHA-256 plus reproducible
+plaintext/entropy rules to avoid megabytes of committed hex. The generator test
+also executes the corresponding round trips; separate code checks selected
+stored bytes against the specified Web Crypto STREAM mapping and standard
+signature transcript without using the container implementation.
+
+Normal tests compare exact bytes/digests to this committed snapshot and exercise
+malformed framing, arbitrary byte corpora, structured header mutations, ordering,
+duplication, truncation, credentials, output failures, both-pass cancellation,
+strict names, actual memory/output thresholds and worker lifecycle controls.

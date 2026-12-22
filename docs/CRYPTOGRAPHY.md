@@ -1,6 +1,6 @@
 # Cryptographic architecture and dependency evaluation
 
-Status: experimental Phase 2 engine, 2026-12-22. The owner approved a Noble JS
+Status: experimental Phase 3 engine, 2026-12-22. The owner approved a Noble JS
 development exception, not production use or an audited-WASM compliance claim.
 All primitives are delegated to established libraries/browser APIs.
 
@@ -97,15 +97,21 @@ The engine has no React, file I/O, network, storage or UI dependencies.
 Seed encodings are **not** draft `.pqvkey` encoding 1; see
 [key encoding boundary](KEY-MANAGEMENT.md#phase-2-seed-only-primitives).
 Explicit raw seed export is a low-level primitive, not a protected user export.
-No key containers/password wrapping, file parser, record chaining, output save,
-worker broker or UI has been implemented.
+No key containers/password wrapping or UI has been implemented. Phase 3 adds the
+separate encrypted/signed framing, bounded STREAM composition, transactional
+output interface and dedicated worker described in [file format](FILE-FORMAT.md).
+This uses fresh per-operation keys and its own sequential nonce context, with
+1025 total records including metadata; it does not relax the independent
+random-nonce convenience API's 1024-invocation cap.
 
+The owner accepted the current 64 MiB sign/verify bound on 2026-12-22.
 The selected HashML API accepts a whole message; it does not expose a reviewed
 streaming/precomputed-digest interface. Therefore the engine deliberately caps
 messages at 64 MiB and **does not claim the approved large-file signature feature
 is implemented**. Resolving that provider interface is a later integration gate;
 do not emulate it by signing a custom SHA-512 digest with pure ML-DSA.
-PQC operations are synchronous; production use must be inside workers. Argon2
+PQC operations are synchronous and now run inside the dedicated worker when using
+the worker interface. Low-level direct calls are still synchronous. Argon2
 cancellation is cooperative; no hard real-time cancellation bound is promised.
 
 ## Argon2id resource and password policy

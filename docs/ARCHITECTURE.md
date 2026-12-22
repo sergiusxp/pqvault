@@ -1,6 +1,6 @@
 # PQVault technical architecture
 
-Status: experimental architecture approved for Phase 2 on 2026-12-22.
+Status: experimental architecture approved through Phase 3 on 2026-12-22.
 Owner: Sergio Meloni. No independent review or production approval has occurred.
 
 ## Scope and implementation boundary
@@ -16,7 +16,8 @@ adapter. This is an explicit development-only exception to the original audited
 WASM requirement, not a production approval. **Production remains blocked until
 an audited provider and the remaining release gates are satisfied.** See
 [dependency evidence](CRYPTOGRAPHY.md). Phase 2 implements engine primitives only;
-containers, workers and user workflows remain later phases.
+Phase 3 adds experimental containers and dedicated workers. User workflows and
+the filesystem/download broker remain later phases.
 
 ## Environment and scaffold decisions
 
@@ -106,6 +107,51 @@ references, best-effort overwrite owned secret buffers, and terminate workers.
 Public export URLs also have bounded lifetimes. Worker isolation improves
 ownership and responsiveness but does not protect against malicious same-origin
 JavaScript or a compromised browser.
+
+## Implemented worker protocol v1
+
+`src/workers/client.ts` creates a dedicated same-origin **module** worker using
+Vite's emitted worker URL. It has no React or UI dependencies. Requests and
+responses carry `version: 1`; unknown versions, commands, fields, accessors,
+prototypes, algorithms, identifiers, lengths and costs are rejected at runtime.
+There is one active job, at most 32 retained key handles, and at most 4096 unique
+request IDs per worker lifetime; IDs cannot be replayed. Recreate the worker after
+the request budget, rather than silently dropping replay history.
+
+Commands are `generate`, `import` (public/seed), `export-public`, `destroy`,
+`clear`, `encrypt`, `decrypt`, `sign`, `verify`, `cancel` and `ack`. Encryption
+requires an explicit password profile or ML-KEM public handle. Decryption derives
+the profile from the validated header. Sign/verify require separate ML-DSA
+handles. Private seed export is not a worker command. Accepted seed/password
+buffers are wiped after copying/derivation; callers should transfer rather than
+clone input buffers. Malformed unbounded inputs are never copied into engine
+secret buffers.
+
+An operation receives `progress` and, for decrypt/verify, `authenticated`.
+Output is a sequence of transferred `chunk` buffers, each with a strictly
+increasing sequence number. The consumer must acknowledge
+`{version:1,id,type:"ack",sequence,ok:true}` only after staging that chunk.
+Only one output buffer is outstanding; a failed write acknowledges `ok:false`.
+An acknowledgement mismatch fails closed and missing acknowledgement times out
+after 30 seconds. No unbounded postMessage output queue is used.
+
+The worker then sends `commit` with its own sequence and authenticated metadata.
+The consumer atomically closes/publishes the transaction before acknowledging;
+only then does the worker send `complete`. Cancellation before commit aborts;
+during commit it returns `cancel-rejected`/`COMMIT_IN_PROGRESS`. `abort` or `error`
+requires the consumer to discard uncommitted output. `clear` destroys idle key
+handles; worker termination also discards its context, without guaranteeing
+secure native/JS erasure.
+
+The exported `parseWorkerResponse` validates response schemas and bounds.
+The future main-thread broker must use it, validate lifecycle/sequences, enforce
+its own memory/save policy, and handle `error`, `messageerror`, timeouts and worker
+termination by aborting open sinks. A missing commit acknowledgement or worker
+crash can make delivery status uncertain after the consumer has committed;
+the consumer must reconcile its own commit state rather than claim rollback.
+The worker cannot revoke already published downloads or force a malicious
+consumer to implement atomic saves. There is no UI/broker or disk-save adapter
+in Phase 3.
 
 ## Large-file and output compatibility
 
@@ -307,22 +353,27 @@ browser privacy, headers, prerendering or translations. Later gates include:
    always need manual review. Reproducible archives and independently verifiable
    release signatures are required before offline distribution.
 
+Phase 3 adds deterministic container fixtures, independent framing/reference
+checks and worker transfer/backpressure/cancellation/commit tests. These do not
+replace independent protocol review or the full target-browser matrix.
 There are no Actions, remote repository, branch-protection settings, deployment,
 DNS changes or release artifacts in this phase.
 
 ## Owner decisions recorded on 2026-12-22
 
-| Decision                   | Approved scope / remaining gate                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| PQC backend                | Experimental exact-pinned Noble behind a swappable adapter; explicitly not production-ready                      |
-| Audited WASM requirement   | Remains a production gate; the JS development exception is not an audit or certification                         |
-| File and signature formats | Drafts approved as experimental; specialist review still required before stable use                              |
-| Large-file output          | Two-pass user-selected transactional save, explicit plaintext disk-staging disclosure; 64 MiB Blob cap elsewhere |
-| Large-file signatures      | Standardized HashML-DSA-65/SHA-512; no custom hash-then-sign construction                                        |
-| Argon2id                   | Benchmark bounded profiles before selecting defaults; no silent reduction                                        |
-| Hosting                    | Owner-operated Nginx/Caddy origin behind hardened Cloudflare proxy, origin headers verified at edge              |
-| Locale URLs and root       | Table and root policy approved; native-language review still required before publication                         |
-| Phase 2                    | Engine-only implementation approved; do not start Phase 3 containers or UI workflows                             |
+| Decision                   | Approved scope / remaining gate                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PQC backend                | Experimental exact-pinned Noble behind a swappable adapter; explicitly not production-ready                                                           |
+| Audited WASM requirement   | Remains a production gate; the JS development exception is not an audit or certification                                                              |
+| File and signature formats | Drafts approved as experimental; specialist review still required before stable use                                                                   |
+| Large-file output          | Two-pass user-selected transactional save, explicit plaintext disk-staging disclosure; 64 MiB Blob cap elsewhere                                      |
+| Large-file signatures      | Standardized HashML-DSA-65/SHA-512; no custom hash-then-sign construction                                                                             |
+| Argon2id                   | Benchmark bounded profiles before selecting defaults; no silent reduction                                                                             |
+| Hosting                    | Owner-operated Nginx/Caddy origin behind hardened Cloudflare proxy, origin headers verified at edge                                                   |
+| Locale URLs and root       | Table and root policy approved; native-language review still required before publication                                                              |
+| Phase 2                    | Isolated engine primitives implemented and tested; no UI workflows                                                                                    |
+| Signature cap, 2026-12-22  | Owner accepted the current 64 MiB bound; increase only with a provider supporting standard streaming/prehash semantics, never custom digest-then-sign |
+| Phase 3, 2026-12-22        | Experimental encrypted/signed containers and dedicated workers approved; no Phase 4 UI                                                                |
 
 ## References
 

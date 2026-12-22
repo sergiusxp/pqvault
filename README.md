@@ -19,12 +19,13 @@ Do not use this project to protect real files or keys.
 The owner approved an experimental Noble JavaScript provider for Phase 2,
 behind a replaceable adapter. This is not a production approval: the audited,
 maintained WASM requirement remains an unresolved release gate. File protocols
-are experimentally approved drafts, not reviewed or implemented protocols.
+are experimentally implemented drafts, not reviewed or stable protocols.
 
 `src/crypto` contains isolated ML-KEM-768/ML-DSA-65 and bounded HashML-DSA-65
 operations, raw-public/seed key primitives, Web Crypto AES-256-GCM and
-HKDF-SHA-384, Argon2id and incremental SHA-256/384/512. There are no file
-workflows, containers or workers yet. In particular, bounded-message HashML
+HKDF-SHA-384, Argon2id and incremental SHA-256/384/512. Phase 3 adds experimental
+encrypted/signed containers, transactional output interfaces and dedicated
+workers without UI integration. In particular, bounded-message HashML
 support is **not** large-file signature support. See
 [implementation limits and dependency evidence](docs/CRYPTOGRAPHY.md).
 
@@ -55,6 +56,8 @@ npm audit
 master specification. Tests include 36 pinned NIST ACVP samples, four NIST
 AES-GCM cases, seven published SHA-384 HKDF cases, RFC reference values and
 engine lifecycle/validation cases. See [fixture provenance](tests/vectors/README.md).
+Phase 3 adds deterministic container fixtures, reference framing checks and
+malformed-input, output-boundary and worker-lifecycle tests.
 These Node tests do not establish browser compatibility, privacy, accessibility,
 production headers, an audit or certification.
 
@@ -74,8 +77,8 @@ does not commit registry credentials or depend on an internal registry URL.
 No code has been pushed and nothing has been deployed. The approved hosting is
 the owner's Nginx/Caddy static origin behind a hardened Cloudflare proxy;
 [origin/edge requirements](docs/ARCHITECTURE.md#hosting-and-security-header-architecture)
-are documented, not applied to a live server. Six-language UI, workers, file/key
-containers, offline distribution, CI and security headers remain future work.
+are documented, not applied to a live server. Six-language UI, the download/save
+broker, protected key containers, offline distribution, CI and security headers remain future work.
 There has been no independent audit or FIPS 140-3 validation.
 
 Copyright 2026 Sergio Meloni. Licensed under [Apache-2.0](LICENSE).

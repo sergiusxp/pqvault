@@ -54,8 +54,9 @@ No `.pqvkey` parsing, serialization, protected export or UI confirmation exists
 in Phase 2. Raw seed export is an explicit low-level operation, not a production
 user-facing unencrypted download.
 
-Keys are currently owned by provider WeakMaps, not a worker (workers are later
-work). Public/private frozen handles are separate and bound to that provider.
+Keys are owned by provider WeakMaps. Phase 3 hosts the provider in a dedicated
+worker with a bounded opaque-ID registry; direct engine calls still own their
+own provider. Public/private frozen handles are separate and provider-bound.
 Destroying a private handle best-effort wipes owned seed/expanded/public copies
 and invalidates it without invalidating the separate public handle. Explicit
 exports return caller-owned copies; callers must clear them. Handles do not

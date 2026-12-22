@@ -1,15 +1,17 @@
 # PQVault draft file and signature formats
 
-Status: **approved for experimental development, not an implemented or stable protocol**.
-Updated: 2026-12-22. No independent review, reproducible container vectors or
-interoperability evidence exists yet. Do not use this draft to protect real data.
+Status: **experimental v1 engine implemented; not a reviewed or stable protocol**.
+Updated: 2026-12-22. Local deterministic fixtures and functional reference checks
+exist; no independent protocol review or external implementation interoperability
+has been established. Do not use this format to protect real data.
 
-The purpose is to make review questions explicit before implementation. The
+The purpose is to make review questions explicit before a stable release. The
 proposed streaming layer follows the published STREAM construction rather than
 independently concatenating AES-GCM encryptions. This PQVault framing, KEM/KDF
 composition, metadata layout and limit profile are **not themselves covered by
-the STREAM paper or an upstream audit**. Freeze bytes and create vectors only
-after specialist review. If a reviewed existing file protocol can satisfy the
+the STREAM paper or an upstream audit**. The owner approved experimental
+implementation and fixtures; specialist review is still required before stable
+use. If a reviewed existing file protocol can satisfy the
 requirements, prefer adopting it over maintaining a new protocol.
 
 ## Conventions and rejection rules
@@ -24,7 +26,7 @@ text fields; original file content is arbitrary binary. No compression, executab
 content interpretation, unbounded TLVs, JSON merging, MIME-based dispatch, or
 extension trust.
 
-Phase 1 proposed caps, subject to downward adjustment after testing:
+Implemented experimental caps, not measured browser capabilities:
 
 | Item                     | Proposed limit                                                |
 | ------------------------ | ------------------------------------------------------------- |
@@ -71,7 +73,9 @@ The password parameter block is exactly:
 Argon2 version u8 (`0x13`), memory KiB u32, passes u32, lanes u32,
 salt-length u8 (`16`), and 16 random salt bytes. Output length is fixed to 32
 bytes by the suite, not attacker-selectable. Only approved parameter tuples are
-accepted. See [KDF policy](CRYPTOGRAPHY.md); no profile is approved yet.
+accepted. The experimental allowlist is v19, p1, t3, 64/128/256 MiB;
+encryption requires an explicit profile and import never silently downgrades.
+No production default has been chosen. See [KDF policy](CRYPTOGRAPHY.md).
 
 ### Key derivation and domains
 
@@ -177,7 +181,7 @@ encryption mode. Signing does not hide content or metadata.
 | Flags                  | u8, `0` (attached content only)                                             |
 | Header length          | u32, entire signed header; at most 1024 bytes                               |
 | Signer fingerprint     | 48 bytes, recomputed from trusted public key using key format rules         |
-| Content length         | u64, at most 1 GiB subject to supported provider/output limits              |
+| Content length         | u64, subject to the 64 MiB total signed-container cap below                 |
 | Metadata length        | u16                                                                         |
 | Metadata               | filename length u16 and 0..255 strict UTF-8 filename bytes, no other fields |
 
@@ -195,10 +199,19 @@ including its required prehash encoding; hashing independently and passing the
 digest to pure ML-DSA is not equivalent. The provider must implement and pass
 vectors for the exact external/context/prehash combination.
 
+The owner accepted the current 64 MiB sign/verify bound on 2026-12-22.
+Phase 3 conservatively applies **64 MiB to the entire signed container**, including
+header and 3309-byte signature; the content limit is correspondingly lower.
+The signed transcript is therefore also below the provider's 64 MiB message cap.
+The exact output boundary and one-byte-over rejection are tested.
+
 Prefer suite `2` for streaming large files only if an approved provider supports
 the exact standardized interface incrementally. Pure ML-DSA suite `1` remains
 bounded by the provider's memory behavior; do not silently load a large file or
-substitute suite `2`. Whether to retain both suites is an owner/reviewer decision.
+substitute suite `2`. Both approved draft suites remain explicit, with no fallback.
+Current sign/verify deliberately assemble a bounded transcript; they are not
+large-file streaming signatures. Raising the cap requires a reviewed provider
+interface preserving standardized HashML semantics, not custom digest-then-sign.
 
 Users import a trusted public key independently. Recompute its fingerprint;
 never select a trust anchor solely from the embedded fingerprint or a claimed
@@ -207,7 +220,41 @@ success displayed only after completion. A match proves correspondence to the
 supplied key/content, not the signer's human identity. File modification time
 is not a trusted signing timestamp and is deliberately omitted.
 
-## Required fixtures and review checklist
+## Phase 3 implementation and output contract
+
+`src/crypto/formats` implements this framing through library/Web Crypto
+primitives. AES uses the STREAM nonce/index/last mapping above, not the separate
+Phase 2 random-nonce convenience API. One context permits metadata plus at most
+1024 content records (1025 distinct nonces); it closes permanently on failure or
+the last record. Header and record bytes are authenticated without re-encoding.
+
+Inputs are immutable Blob snapshots, read in bounded slices. Encryption and
+decryption hold one record at a time; signed transcripts are the explicit
+64 MiB exception. Decryption authenticates and discards the **entire** first pass,
+including metadata, final tag, counts and EOF, before exposing metadata or
+plaintext. A second authenticated pass writes to a caller-supplied transactional
+sink. Any pre-commit failure/cancellation aborts staged output. No sink write
+occurs for corrupted/wrong-credential input in the first pass.
+
+`TransactionalSink.write` borrows bytes until its promise settles; consumers
+must copy or finish consuming them before resolving. `commit` must atomically
+publish staged output and must not report failure after publishing. Cancellation
+is checked immediately before commit; once atomic commit begins, cancellation
+cannot promise rollback. Worker cancellation is explicitly rejected during that
+phase. Abort failure is surfaced, not silently reported as a successful cleanup.
+
+The supplied memory sink caps **total output** at 64 MiB and makes its Blob
+accessible only after commit. Larger encryption/decryption needs a compliant
+external transactional consumer; no filesystem/UI adapter exists yet. The future
+user-selected disk sink must disclose plaintext staging. No OPFS, persistence,
+service worker, upload or hidden disk staging is introduced.
+
+Names are preserved strict UTF-8 data (including BOM), not trusted paths or HTML.
+The future download UI must independently sanitize them. Protocol progress
+contains only phase/counts; metadata is published only after full decryption or
+signature authentication. See the [worker contract](ARCHITECTURE.md#implemented-worker-protocol-v1).
+
+## Fixtures and remaining review checklist
 
 After approval, freeze a specification revision and publish deterministic
 nonsecret fixtures with full hex bytes, explicit test entropy, expected parsed
@@ -220,8 +267,16 @@ Negative cases must include all framing/length/version/suite errors, malicious
 KDF settings, wrong credentials, modified header/tag/metadata/content, missing,
 duplicate, reordered and appended records, missing terminal flags, exact EOF
 violations and late cancellation. Fixture corruption tests are functional
-correctness checks, not new cryptanalytic research. No vectors or parsers exist
-in the Phase 1 scaffold.
+correctness checks, not new cryptanalytic research.
+
+Phase 3 adds 14 deterministic format vectors: six encrypted sizes per mode
+(0, 1, 17, 1 MiB-1, 1 MiB, 1 MiB+1), plus each signature suite. Small vectors
+include full hex; large boundary vectors include exact SHA-256 outputs and a
+fully specified byte/entropy generator rather than committing megabytes of hex.
+This packaging distinction is explicit in the fixture, not a claim of full
+external vector coverage. Independent test code maps selected fixture bytes
+directly to Web Crypto HKDF/AES-GCM and upstream signature interfaces.
+See [fixture provenance and reproduction](../tests/vectors/README.md).
 
 Independent review must approve the existing-construction mapping, AAD
 encoding, KDF domains, AES-GCM usage limits, metadata handling, output commit

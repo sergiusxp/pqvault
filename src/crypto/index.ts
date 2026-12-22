@@ -24,3 +24,17 @@ export {
 export type { Argon2Profile } from './kdf/argon2id';
 export { createIncrementalHash, hashChunks } from './hashing/sha2';
 export type { HashAlgorithm } from './hashing/sha2';
+export { encryptVault, decryptVault } from './formats/vault';
+export type {
+  EncryptionCredential,
+  DecryptionCredential,
+} from './formats/vault';
+export { signFile, verifySignedFile } from './formats/signed';
+export type { SignatureSuite } from './formats/signed';
+export { createMemorySink } from './formats/common';
+export type {
+  FileMetadata,
+  OperationOptions,
+  OperationProgress,
+  TransactionalSink,
+} from './formats/common';
