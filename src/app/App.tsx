@@ -15,8 +15,12 @@ import {
   locales,
   localeNames,
   isLocale,
+  guideUrl,
+  resolveGuide,
 } from './routes';
 import type { Page } from './routes';
+import { guideIds, guides, guideReference } from '../content/guides';
+import { metadata } from '../seo/metadata';
 
 function browserPreference() {
   if (typeof window === 'undefined' || location.pathname !== '/')
@@ -37,6 +41,9 @@ function browserPreference() {
 
 export function App({ initialPath }: { initialPath?: string }) {
   const { t } = useTranslation();
+  const [currentPath, setCurrentPath] = useState(
+    initialPath ?? (typeof window === 'undefined' ? '/' : location.pathname),
+  );
   const [locale, setLocale] = useState(() =>
     localeFromPath(
       initialPath ?? (typeof window === 'undefined' ? '/' : location.pathname),
@@ -48,6 +55,8 @@ export function App({ initialPath }: { initialPath?: string }) {
   function pageUrl(target: Page) {
     return routeUrl(target, locale);
   }
+  const guideId = resolveGuide(currentPath);
+  const entry = guideId ? guides[locale][guideId] : undefined;
   const [page, setPage] = useState<Page | undefined>(() =>
     resolvePage(
       initialPath ?? (typeof window === 'undefined' ? '/' : location.pathname),
@@ -76,6 +85,7 @@ export function App({ initialPath }: { initialPath?: string }) {
       file.current = null;
       setResult(null);
       setPage(resolvePage(location.pathname));
+      setCurrentPath(location.pathname);
       const selected = localeFromPath(location.pathname);
       setLocale(selected);
       void i18n.changeLanguage(selected).catch(() => {
@@ -90,16 +100,41 @@ export function App({ initialPath }: { initialPath?: string }) {
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = `${page ? t(`nav.${page}`) : t('notFound')} | PQVault`;
+    const meta = metadata(currentPath);
+    if (!meta) {
+      document.title = `${t('notFound')} | PQVault`;
+      return;
+    }
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical?.getAttribute('href') !== meta.canonical)
+      document
+        .querySelectorAll('script[type="application/ld+json"]')
+        .forEach((script) => {
+          script.remove();
+        });
+    document.title = meta.title;
+    canonical?.setAttribute('href', meta.canonical);
     document
       .querySelector('meta[name="description"]')
-      ?.setAttribute(
-        'content',
-        page === 'home'
-          ? t('intro')
-          : `${page ? t(`nav.${page}`) : t('notFound')}. ${t('intro')}`,
-      );
-  }, [locale, page, t]);
+      ?.setAttribute('content', meta.description);
+    for (const [selector, content] of [
+      ['meta[property="og:title"]', meta.title],
+      ['meta[property="og:description"]', meta.description],
+      ['meta[property="og:url"]', meta.canonical],
+      ['meta[property="og:locale"]', locale],
+      ['meta[name="twitter:title"]', meta.title],
+      ['meta[name="twitter:description"]', meta.description],
+    ])
+      if (selector && content)
+        document.querySelector(selector)?.setAttribute('content', content);
+    for (const alternate of meta.alternates)
+      document
+        .querySelector(`link[hreflang="${alternate.language}"]`)
+        ?.setAttribute('href', alternate.url);
+    document
+      .querySelector('link[hreflang="x-default"]')
+      ?.setAttribute('href', meta.alternates[0]?.url ?? meta.canonical);
+  }, [locale, currentPath, t]);
   function changeLanguage(selected: string) {
     if (!isLocale(selected) || busy) return;
     try {
@@ -107,7 +142,11 @@ export function App({ initialPath }: { initialPath?: string }) {
     } catch {
       setPreferenceError(true);
     }
-    history.pushState(null, '', routeUrl(page ?? 'home', selected));
+    const target = guideId
+      ? guideUrl(guideId, selected)
+      : routeUrl(page ?? 'home', selected);
+    history.pushState(null, '', target);
+    setCurrentPath(target);
     setLocale(selected);
     setSuggested('');
     void i18n.changeLanguage(selected).catch(() => {
@@ -133,6 +172,7 @@ export function App({ initialPath }: { initialPath?: string }) {
       return;
     event.preventDefault();
     history.pushState(null, '', pageUrl(target));
+    setCurrentPath(pageUrl(target));
     setPage(target);
     file.current = null;
     setFileSize(null);
@@ -482,11 +522,13 @@ export function App({ initialPath }: { initialPath?: string }) {
           {t('experimental')}
         </p>
         <h1>
-          {page === 'home'
-            ? t('hero')
-            : page
-              ? t(`nav.${page}`)
-              : t('notFound')}
+          {entry
+            ? entry[0]
+            : page === 'home'
+              ? t('hero')
+              : page
+                ? t(`nav.${page}`)
+                : t('notFound')}
         </h1>
         {page === 'home' && (
           <>
@@ -513,7 +555,35 @@ export function App({ initialPath }: { initialPath?: string }) {
             <p className="privacy">{t('privacy')}</p>
           </>
         )}
-        {page === 'docs' && <p className="lead">{t('docsText')}</p>}
+        {page === 'docs' &&
+          (entry && guideId ? (
+            <article>
+              <p className="lead">{entry[1]}</p>
+              <h2>{t('example')}</h2>
+              <p>{entry[2]}</p>
+              <p>
+                {t('byline')} · <time dateTime="2026-12-22">2026-12-22</time>
+              </p>
+              <p>
+                <a href={guideReference(guideId).url} rel="noreferrer">
+                  {guideReference(guideId).name}
+                </a>{' '}
+                · <a href={pageUrl('docs')}>{t('nav.docs')}</a> ·{' '}
+                <a href={pageUrl('security')}>{t('nav.security')}</a>
+              </p>
+            </article>
+          ) : (
+            <>
+              <p className="lead">{t('docsText')}</p>
+              <ul>
+                {guideIds.map((id) => (
+                  <li key={id}>
+                    <a href={guideUrl(id, locale)}>{guides[locale][id][0]}</a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ))}
         {page === 'security' && <p className="lead">{t('securityText')}</p>}
         {page === 'about' && <p className="lead">{t('aboutText')}</p>}
         {tool && (

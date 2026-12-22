@@ -1,5 +1,7 @@
 {
   "tagline": "I tuoi file. Le tue chiavi. La tua privacy.",
+  "example": "Esempio operativo",
+  "byline": "Bozza di documentazione PQVault assistita da IA; revisione editoriale in attesa. Aggiornata",
   "preferenceError": "Impossibile salvare o ripristinare la preferenza di lingua. Puoi comunque scegliere una lingua.",
   "nav": {
     "home": "Home",

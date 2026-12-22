@@ -1,5 +1,7 @@
 {
   "tagline": "Tus archivos. Tus claves. Tu privacidad.",
+  "example": "Ejemplo de uso",
+  "byline": "Borrador de documentación PQVault asistido por IA; revisión editorial pendiente. Actualizado",
   "preferenceError": "No se pudo guardar o recuperar el idioma preferido. Puedes seleccionarlo manualmente.",
   "nav": {
     "home": "Inicio",

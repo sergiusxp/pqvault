@@ -1,5 +1,7 @@
 {
   "tagline": "Your files. Your keys. Your privacy.",
+  "example": "Example workflow",
+  "byline": "AI-assisted PQVault documentation draft; editorial review pending. Updated",
   "preferenceError": "Language preference could not be saved or restored. You can still select a language.",
   "nav": {
     "home": "Home",

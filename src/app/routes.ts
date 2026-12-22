@@ -99,9 +99,19 @@ export function pageUrl(page: Page, locale: Locale = 'en') {
   return `/${locale}/${slugs[locale][page]}`;
 }
 export function resolvePage(path: string): Page | undefined {
+  if (resolveGuide(path)) return 'docs';
   const locale = localeFromPath(path);
   return pages.find(
     (page) =>
       pageUrl(page, locale) === path || (path === '/' && page === 'home'),
   );
 }
+export function guideUrl(id: GuideId, locale: Locale) {
+  return `${pageUrl('docs', locale)}/${id}`;
+}
+export function resolveGuide(path: string): GuideId | undefined {
+  const locale = localeFromPath(path);
+  return guideIds.find((id) => guideUrl(id, locale) === path);
+}
+import { guideIds } from '../content/guides';
+import type { GuideId } from '../content/guides';

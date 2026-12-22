@@ -7,9 +7,9 @@ Owner: Sergio Meloni. No independent review or production approval has occurred.
 
 The [master specification](SPEC.md) is the requirements source. Phase 1 delivers
 architecture and an executable toolchain, not cryptographic features. The current
-React application now has English experimental encryption, decryption, key
+React application now has six-language experimental encryption, decryption, key
 management, verification and signing controls (Phase 6). It does not claim
-multilingual, packaged-offline, deployment-header or production readiness.
+packaged-offline, deployment-header or production readiness.
 
 The owner approved an experimental Noble JavaScript provider behind a replaceable
 adapter. This is an explicit development-only exception to the original audited
@@ -323,6 +323,26 @@ Unknown paths must return a real 404, not a successful universal SPA fallback.
 Release tests must fetch direct deep URLs, not only navigate client-side.
 
 ## Hosting and security-header architecture
+
+Phase 8 prerenders 150 locale-specific pages (54 main routes and 96 short
+educational guides), plus the English root alias and a 404 document. Every
+candidate page has self-canonical metadata, six reciprocal hreflang alternatives
+and x-default, Open Graph/Twitter fields and appropriate JSON-LD. Guides have
+specific explanations, example workflows, official references, recorded update
+date and explicit AI-assisted draft attribution; no human authorship or review
+is invented. The same content produces 96 localized public Markdown documents
+in the build output. Article ASCII identifiers are stable across locales;
+their documentation prefix and visible content are localized.
+
+The static build emits sitemap, robots, llms.txt and llms-full.txt. **Indexing
+remains disabled** with noindex/nofollow and robots Disallow until release
+approval and editorial/linguistic review. This prepares discoverability without
+publishing or claiming review of draft text. No unverified public repository
+URL, ratings, organization or certification is invented. Social metadata uses a
+self-hosted SVG; platform card-preview/raster-image compatibility remains a
+release check. Build checks verify every HTML document, unique metadata and
+exact JSON-LD hashes; Phase 9 configures those hashes without unsafe-inline.
+GEO files do not guarantee indexing or citation.
 
 Approved hosting: the owner's own static Nginx/Caddy origin behind the Cloudflare
 reverse proxy, rather than Cloudflare Pages. The origin sets all security headers

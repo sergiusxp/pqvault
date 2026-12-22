@@ -1,5 +1,7 @@
 {
   "tagline": "Vaše soubory. Vaše klíče. Vaše soukromí.",
+  "example": "Příklad postupu",
+  "byline": "Návrh dokumentace PQVault s pomocí AI; redakční kontrola čeká. Aktualizováno",
   "preferenceError": "Jazykovou předvolbu nelze uložit nebo obnovit. Jazyk lze stále vybrat ručně.",
   "nav": {
     "home": "Úvod",

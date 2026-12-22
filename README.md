@@ -80,7 +80,7 @@ No code has been pushed and nothing has been deployed. The approved hosting is
 the owner's Nginx/Caddy static origin behind a hardened Cloudflare proxy;
 [origin/edge requirements](docs/ARCHITECTURE.md#hosting-and-security-header-architecture)
 are documented, not applied to a live server. Six-language UI, the download/save
-broker, offline distribution, CI and security headers remain future work.
+disk-save adapter, packaged offline distribution, CI and deployed security headers remain future work.
 There has been no independent audit or FIPS 140-3 validation.
 
 Copyright 2026 Sergio Meloni. Licensed under [Apache-2.0](LICENSE).
