@@ -24,6 +24,7 @@
   "include": [
     "src",
     "scripts",
+    "deploy",
     "vite.config.ts",
     "playwright.config.ts",
     "tests/browser"

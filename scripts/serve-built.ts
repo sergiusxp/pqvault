@@ -1,5 +1,6 @@
 import { createServer } from 'node:https';
 import { spawnSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { securityHeaders } from '../src/security/headers.ts';
@@ -114,5 +115,8 @@ const server = createServer({ key, cert }, (request, response) => {
   });
 });
 server.listen(Number(process.env.PORT ?? 4175), '127.0.0.1', () => {
-  console.log('PQVault local hardened static test server ready');
+  console.log('PQVault local static server: https://127.0.0.1:4175/en/');
+  console.log(
+    'Loopback certificate SHA-256: ' + new X509Certificate(cert).fingerprint256,
+  );
 });

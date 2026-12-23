@@ -57,7 +57,7 @@ try {
       `'sha256-${createHash('sha256').update(jsonld).digest('base64')}'`;
     const head = `<title>${escape(meta.title)}</title>
 <meta name="description" content="${escape(meta.description)}">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="${meta.canonical}">
 ${meta.alternates.map((item) => `<link rel="alternate" hreflang="${item.language}" href="${item.url}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${meta.alternates[0]?.url ?? origin + '/en/'}">
@@ -97,10 +97,10 @@ ${meta.alternates.map((item) => `<link rel="alternate" hreflang="${item.language
   );
   await writeFile(
     'dist/robots.txt',
-    `User-agent: *\nDisallow: /\n# Experimental local build. Indexing requires release approval.\nSitemap: ${origin}/sitemap.xml\n`,
+    `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
   );
   const summary =
-    '# PQVault\n\nExperimental browser-local security platform. No uploads, accounts or telemetry. NOT independently audited or production-ready.\n\nAlgorithms: ML-KEM-768, ML-DSA-65 / HashML-DSA-65-SHA-512, AES-256-GCM, HKDF-SHA-384, Argon2id, SHA-256/384/512.\n\nPrivate keys stay in dedicated workers; files are processed locally. Memory output and signed containers: 64 MiB total. Hashing and encrypted engine input: 1 GiB application cap, not a memory benchmark. A compromised origin, Cloudflare proxy, browser or device can expose secrets. Clearing is best effort. No zero-knowledge proof or certification claim.\n\nLanguages: English, Italian, Spanish, Ukrainian, Czech, Russian. Repository: not publicly published; publication is a later release step. No public repository URL is asserted.\n\n';
+    '# PQVault\n\nExperimental browser-local security platform. No uploads, accounts or telemetry. NOT independently audited or production-ready.\n\nAlgorithms: ML-KEM-768, ML-DSA-65 / HashML-DSA-65-SHA-512, AES-256-GCM, HKDF-SHA-384, Argon2id, SHA-256/384/512.\n\nPrivate keys stay in dedicated workers; files are processed locally. Memory output and signed containers: 64 MiB total. Hashing and encrypted engine input: 1 GiB application cap, not a memory benchmark. A compromised origin, Cloudflare proxy, browser or device can expose secrets. Clearing is best effort. No zero-knowledge proof or certification claim.\n\nLanguages: English, Italian, Spanish, Ukrainian, Czech, Russian.     Repository: https://github.com/sergiusxp/pqvault . Experimental prerelease: 0.1.0-alpha.\n\n';
   let full = summary;
   for (const [path, content] of Object.entries(documents)) {
     await mkdir(dirname(resolve('dist', path)), { recursive: true });
@@ -120,7 +120,7 @@ ${meta.alternates.map((item) => `<link rel="alternate" hreflang="${item.language
     ),
   );
   console.log(
-    `Prerendered ${String(routes.length)} localized pages and English root; indexing stays disabled.`,
+    `Prerendered ${String(routes.length)} localized pages and English root; experimental pages are indexable.`,
   );
 } finally {
   await rm(output, { recursive: true });

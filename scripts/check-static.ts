@@ -14,7 +14,8 @@ for (const [path, unknownHash] of Object.entries(raw)) {
   const html = await readFile(file, 'utf8');
   assert.equal((html.match(/<title>/g) ?? []).length, 1, path);
   assert.equal((html.match(/rel="alternate"/g) ?? []).length, 7, path);
-  assert.ok(html.includes('name="robots" content="noindex, nofollow"'), path);
+  assert.ok(html.includes('name="robots" content="index, follow"'), path);
+  assert.ok(!/noindex|nofollow/.test(html), path);
   assert.ok(html.includes('rel="canonical"'), path);
   assert.ok(html.includes('<h1>'), path);
   const json = html.match(
@@ -29,7 +30,8 @@ for (const [path, unknownHash] of Object.entries(raw)) {
   const parsed: unknown = JSON.parse(json);
   assert.ok(parsed && typeof parsed === 'object', path);
 }
-assert.ok((await readFile('dist/robots.txt', 'utf8')).includes('Disallow: /'));
+assert.ok((await readFile('dist/robots.txt', 'utf8')).includes('Allow: /'));
+assert.ok(!(await readFile('dist/robots.txt', 'utf8')).includes('Disallow:'));
 console.log(
   'Verified 151 static HTML documents, metadata and exact JSON-LD CSP hashes.',
 );

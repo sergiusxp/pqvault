@@ -26,6 +26,5 @@ export function securityHeaders(jsonldHash = ''): Record<string, string> {
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'X-DNS-Prefetch-Control': 'off',
-    'X-Robots-Tag': 'noindex, nofollow',
   };
 }

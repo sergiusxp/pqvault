@@ -1,6 +1,6 @@
 # PQVault technical architecture
 
-Status: experimental implementation through Phase 9 on 2026-12-22.
+Status: experimental 0.1.0-alpha release preparation, 2026-12-23.
 Owner: Sergio Meloni. No independent review or production approval has occurred.
 
 ## Scope and implementation boundary
@@ -19,7 +19,9 @@ policy, local HTTPS browser/privacy checks, additional bounded parser cases,
 CycloneDX inventory and local reproducibility checks. No application-security
 control is weakened for test compatibility. Native origin syntax, real TLS,
 Cloudflare edge headers and HSTS/subdomain coverage still require operator
-validation before deployment. Phase 10 remains out of scope.
+validation before deployment. The owner subsequently authorized Phase 10 public
+experimental release preparation and discoverability, not live infrastructure
+changes or production approval. The deployment target is aaPanel-managed Nginx.
 
 Cancellation/clear now invalidates outstanding UI completions and progress, so
 an asynchronous report read cannot resurrect a cleared output. Hash-copy controls
@@ -299,7 +301,8 @@ home paths have a trailing slash):
 | about      | `/en/about`         | `/it/informazioni`   | `/es/acerca-de`          | `/uk/about`         | `/cs/o-projektu`          | `/ru/about`         |
 
 The English slugs for Ukrainian/Russian follow the master specification examples;
-native-speaker approval of all slugs is a publication gate. After publication,
+native-speaker approval of all slugs remains a production-quality gate. The owner
+approved publishing clearly attributed experimental drafts. After publication,
 changes require permanent redirects and sitemap/hreflang updates.
 
 `/` serves static English, without geolocation redirect; canonical home is `/en/`
@@ -349,11 +352,12 @@ is invented. The same content produces 96 localized public Markdown documents
 in the build output. Article ASCII identifiers are stable across locales;
 their documentation prefix and visible content are localized.
 
-The static build emits sitemap, robots, llms.txt and llms-full.txt. **Indexing
-remains disabled** with noindex/nofollow and robots Disallow until release
-approval and editorial/linguistic review. This prepares discoverability without
-publishing or claiming review of draft text. No unverified public repository
-URL, ratings, organization or certification is invented. Social metadata uses a
+The static build emits sitemap, robots, llms.txt and llms-full.txt. The owner
+explicitly approved **index/follow and robots Allow** for 0.1.0-alpha, while
+retaining AI-assisted draft attribution and all experimental warnings. This
+does not claim editorial/linguistic review or guarantee indexing/citation.
+The verified public source repository is https://github.com/sergiusxp/pqvault;
+no ratings, organization or certification is invented. Social metadata uses a
 self-hosted SVG; platform card-preview/raster-image compatibility remains a
 release check. Build checks verify every HTML document, unique metadata and
 exact JSON-LD hashes; Phase 9 configures those hashes without unsafe-inline.

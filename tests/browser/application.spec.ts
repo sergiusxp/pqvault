@@ -469,7 +469,8 @@ test('static localized content, strict headers and real errors', async ({
   });
   expect(post.status()).toBe(405);
   const robots = await request.get('/robots.txt');
-  expect(await robots.text()).toContain('Disallow: /');
+  expect(await robots.text()).toContain('Allow: /');
+  expect(await robots.text()).not.toContain('Disallow:');
   await context.close();
 });
 

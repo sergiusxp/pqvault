@@ -37,7 +37,7 @@ support is **not** large-file signature support. See
 
 ## Local development
 
-Use Node **26.7.0** and npm **11.19.0**, as pinned in the manifest and
+Use Node **24.24.0** and npm **11.21.3**, as pinned in the manifest and
 `.node-version`. All direct dependencies are exact-pinned; commit the lockfile
 with dependency changes. No runtime third-party services are required.
 
@@ -84,12 +84,20 @@ does not commit registry credentials or depend on an internal registry URL.
 
 ## Status and license
 
-No code has been pushed and nothing has been deployed. The approved hosting is
+Public experimental source: https://github.com/sergiusxp/pqvault .
+Release preparation targets **0.1.0-alpha**, not production approval.
+Nothing has been deployed. The approved hosting is
 the owner's Nginx/Caddy static origin behind a hardened Cloudflare proxy;
 [origin/edge requirements](docs/ARCHITECTURE.md#hosting-and-security-header-architecture)
 are documented, not applied to a live server. The transactional disk-save adapter,
 packaged offline distribution, CI and deployed security headers remain future
-work. The UI safely refuses outputs above 64 MiB total. Phase 10 is not started.
+work. The UI safely refuses outputs above 64 MiB total. The owner approved
+indexable pages while retaining experimental warnings and truthful draft
+attribution. [aaPanel/operator deployment](docs/DEPLOYMENT.md) is manual;
+[offline bundle instructions](docs/OFFLINE.md) describe the local static server.
+CI checks lint, types, unit tests, all three browser engines, dependency advisories,
+SBOM generation and local reproducibility. Release artifacts must come from a
+passing public-registry CI build.
 There has been no independent audit or FIPS 140-3 validation.
 
 Copyright 2026 Sergio Meloni. Licensed under [Apache-2.0](LICENSE).

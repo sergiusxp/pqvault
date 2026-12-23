@@ -1,7 +1,10 @@
 # Experimental application hardening
 
 Updated: 2026-12-22. Local development evidence only, not a security audit,
-production approval or a deployment record. Phase 10 has not started.
+production approval or a deployment record. The Phase 9 evidence below predates
+the owner's 2026-12-23 approval for an **indexable, experimental 0.1.0-alpha**
+public prerelease. Phase 10 preparation adds public-registry CI, all three Linux
+browser projects, verified staging and offline bundles. No live server is changed.
 
 ## HTTP policy and hosting templates
 
@@ -152,4 +155,6 @@ transactional disk saving is not implemented: the UI refuses output above
 Engine bounds are not total browser-memory measurements. Packaged offline
 distribution, native origin validation, edge/TLS/HSTS checks and the real mobile
 browser/accessibility matrix are outstanding. Nothing has been pushed, deployed
-or released; indexing remains disabled and the experimental warning remains.
+or released at the Phase 9 checkpoint. The owner subsequently approved public
+experimental distribution and indexing; this does not remove any audit warning
+or authorize production use. See DEPLOYMENT.md and OFFLINE.md.
