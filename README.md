@@ -3,7 +3,7 @@
 Your files. Your keys. Your privacy.
 
 Open-source, browser-based post-quantum cryptographic security platform.
-**Experimental local application. Not production-ready or independently audited.**
+**Experimental browser application. Not production-ready or independently audited.**
 Do not use this project to protect real files or keys.
 
 ## Architecture review
@@ -19,7 +19,7 @@ Do not use this project to protect real files or keys.
 
 The owner approved an experimental Noble JavaScript provider for Phase 2,
 behind a replaceable adapter. This is not a production approval: the audited,
-maintained WASM requirement remains an unresolved release gate. File protocols
+maintained WASM requirement remains an unresolved production gate. File protocols
 are experimentally implemented drafts, not reviewed or stable protocols.
 
 `src/crypto` contains isolated ML-KEM-768/ML-DSA-65 and bounded HashML-DSA-65
@@ -31,6 +31,8 @@ reports; Phases 6-7 provide the six-language responsive UI and bounded worker
 broker; Phase 8 adds localized static educational pages. Phase 9 adds strict
 header templates, browser/privacy checks, bounded parser cases, an SBOM and
 local reproducibility checks.
+Phase 10 adds public-registry CI, verified offline/deployment packaging,
+aaPanel operator instructions and tag-only build provenance.
 In particular, bounded-message HashML
 support is **not** large-file signature support. See
 [implementation limits and dependency evidence](docs/CRYPTOGRAPHY.md).
@@ -76,22 +78,22 @@ Python 3 for the NIST response ZIP. It is not part of normal tests or builds.
 `npm run benchmark:argon2` measures the three bounded profiles with synthetic
 inputs. No production password-KDF default has been chosen.
 
-Installation was verified using the environment's configured package registry.
-Direct public npm access had transport/version-resolution errors; a clean
-public-registry reproduction is still required before release. Registry URLs
+Clean Ubuntu CI verifies every exact pin against public npm and installs using
+that registry with lifecycle scripts disabled. The initial local registry
+transport/version-resolution failures did not reproduce there. Registry URLs
 are omitted from the lockfile while integrity hashes are retained. The project
 does not commit registry credentials or depend on an internal registry URL.
 
 ## Status and license
 
 Public experimental source: https://github.com/sergiusxp/pqvault .
-Release preparation targets **0.1.0-alpha**, not production approval.
+Version **0.1.0-alpha** is experimental, not production approval.
 Nothing has been deployed. The approved hosting is
 the owner's Nginx/Caddy static origin behind a hardened Cloudflare proxy;
 [origin/edge requirements](docs/ARCHITECTURE.md#hosting-and-security-header-architecture)
-are documented, not applied to a live server. The transactional disk-save adapter,
-packaged offline distribution, CI and deployed security headers remain future
-work. The UI safely refuses outputs above 64 MiB total. The owner approved
+are documented, not applied to a live server. The transactional disk-save adapter
+and live origin/edge header validation remain future work.
+The UI safely refuses outputs above 64 MiB total. The owner approved
 indexable pages while retaining experimental warnings and truthful draft
 attribution. [aaPanel/operator deployment](docs/DEPLOYMENT.md) is manual;
 [offline bundle instructions](docs/OFFLINE.md) describe the local static server.
