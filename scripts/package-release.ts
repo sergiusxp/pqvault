@@ -11,6 +11,9 @@ import {
 import { resolve, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { createGzip } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
 import { verifySite } from '../deploy/verify-site.ts';
 
 const pkg: unknown = JSON.parse(await readFile('package.json', 'utf8'));
@@ -92,13 +95,23 @@ try {
     const contents = await files(directory);
     for (const path of contents) await utimes(path, 0, 0);
     const archive = resolve('release', name + '.tar.gz');
+    const tarPath = resolve(staging, name + '.tar');
     const normalized =
       process.platform === 'linux'
         ? ['--owner=0', '--group=0', '--numeric-owner']
-        : ['--uid', '0', '--gid', '0'];
+        : ['--uid', '0', '--gid', '0', '--uname', '', '--gname', ''];
     const result = spawnSync(
       'tar',
-      [...normalized, '-czf', archive, '-C', staging, '-T', '-'],
+      [
+        ...normalized,
+        '--format=ustar',
+        '-cf',
+        tarPath,
+        '-C',
+        staging,
+        '-T',
+        '-',
+      ],
       {
         input:
           contents.map((path) => relative(staging, path)).join('\n') + '\n',
@@ -107,6 +120,11 @@ try {
     );
     if (result.status !== 0)
       throw new Error('Archive creation failed: ' + result.stderr);
+    await pipeline(
+      createReadStream(tarPath),
+      createGzip({ level: 9 }),
+      createWriteStream(archive),
+    );
     archives.push(archive);
   }
   const sbom = resolve('release', `pqvault-v${version}-sbom.cdx.json`);

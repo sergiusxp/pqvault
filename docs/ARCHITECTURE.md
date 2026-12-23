@@ -9,7 +9,8 @@ The [master specification](SPEC.md) is the requirements source. Phase 1 delivers
 architecture and an executable toolchain, not cryptographic features. The current
 React application now has six-language experimental encryption, decryption, key
 management, verification and signing controls (Phase 6). It does not claim
-packaged-offline, deployed-header or production readiness.
+deployed-header or production readiness. Experimental offline packaging and
+aaPanel staging instructions are included in Phase 10.
 
 ## Phase 9 hardening decisions
 

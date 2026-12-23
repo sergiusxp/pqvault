@@ -1,6 +1,6 @@
 # Experimental application hardening
 
-Updated: 2026-12-22. Local development evidence only, not a security audit,
+Updated: 2026-12-23. Development/CI evidence only, not a security audit,
 production approval or a deployment record. The Phase 9 evidence below predates
 the owner's 2026-12-23 approval for an **indexable, experimental 0.1.0-alpha**
 public prerelease. Phase 10 preparation adds public-registry CI, all three Linux
@@ -133,7 +133,7 @@ establish independent public-registry provenance or cross-platform determinism.
 proposes weekly updates with separate cryptographic dependency review; it does
 not enable CI, auto-merge, releases or any remote repository integration.
 
-## Local validation record
+## Phase 9 local validation record
 
 The final local checks pass lint, strict type checking, formatting, build/static
 metadata validation, 128 unit/integration cases and 12 Chromium/WebKit browser
@@ -144,16 +144,42 @@ tree SHA-256 is
 Firefox validation is blocked as recorded above; the full three-project browser
 suite is **not** claimed to pass.
 
-## Unresolved release gates
+## Phase 10 distribution evidence
+
+The public repository is https://github.com/sergiusxp/pqvault. Clean Ubuntu CI
+checks each exact dependency pin against public npm, installs with integrity
+checks and lifecycle scripts disabled, and passes 132 unit/integration cases,
+lint, types, static build checks and advisory review. The initial local registry
+errors did not reproduce in CI; no dependency substitution was needed.
+
+Linux runs have executed all six browser scenarios in each engine, including
+Firefox 146.0.1. Firefox's refusal page has its own heading: embedding checks now
+require an actual frame request, the refusal diagnostic and absence of PQVault
+application content, not absence of browser-generated error UI. CSP is unchanged.
+The portable OpenSSL `-` output stream avoids Linux reopening a Node socket via
+`/dev/stdout`; ephemeral keys remain in memory. Publication requires all projects
+to pass together for the exact tag, not merely these earlier individual runs.
+
+The owner approved experimental offline distribution. Packaging includes matching
+assets/CSP maps, SBOM, checksums and a loopback-only static helper. Normalized
+USTAR records and deterministic gzip avoid volatile archive metadata; CI compares
+both the complete emitted tree and repeated archive checksums on its fixed
+toolchain. This is same-toolchain reproducibility, not a cross-platform claim.
+Tag-only provenance requires all quality/browser jobs and attests the exact CI
+artifacts with narrowly scoped OIDC/attestation permissions. Verify it before
+trusting checksums; neither establishes that the source is independently audited.
+See [offline instructions](OFFLINE.md) and [aaPanel deployment](DEPLOYMENT.md).
+
+## Unresolved production gates
 
 An audited maintained browser provider, specialist review of all experimental
-formats, independent application review, public-registry reproduction, human
+formats, independent application review, human
 translation/editorial review and broader interoperability remain required.
 Argon2id defaults need representative device measurements. User-selected
 transactional disk saving is not implemented: the UI refuses output above
 64 MiB total rather than buffering without bounds or silently staging plaintext.
-Engine bounds are not total browser-memory measurements. Packaged offline
-distribution, native origin validation, edge/TLS/HSTS checks and the real mobile
+Engine bounds are not total browser-memory measurements. Native origin
+validation, edge/TLS/HSTS checks and the real mobile
 browser/accessibility matrix are outstanding. Nothing has been pushed, deployed
 or released at the Phase 9 checkpoint. The owner subsequently approved public
 experimental distribution and indexing; this does not remove any audit warning
