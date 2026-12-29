@@ -35,7 +35,12 @@ jobs:
       - run: npm run build
       - run: npm audit --audit-level=low
       - run: npm run test:repro
-      - run: npm run release:bundle
+      - name: Reproduce release archives
+        run: |
+          npm run release:bundle
+          cp release/SHA256SUMS "$RUNNER_TEMP/pqvault-first-bundle-sums"
+          npm run release:bundle
+          cmp release/SHA256SUMS "$RUNNER_TEMP/pqvault-first-bundle-sums"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-assets-${{ github.sha }}

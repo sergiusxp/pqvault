@@ -533,7 +533,12 @@ test('CSP blocks same-origin transmission and executable sinks; embedding is ref
   );
   expect(requested).toBe(true);
   expect(refusals.join('\n')).toMatch(/frame-ancestors|X-Frame-Options/i);
-  await expect(embedding.frameLocator('iframe').locator('h1')).toHaveCount(0);
+  // Firefox may display its own error-page heading after refusing the frame.
+  await expect(
+    embedding
+      .frameLocator('iframe')
+      .locator('nav[aria-label="PQVault"], main#content'),
+  ).toHaveCount(0);
 });
 
 test('mobile layout and locale URL selection remain usable', async ({
