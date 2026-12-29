@@ -34,7 +34,7 @@
     "benchmark:argon2": "node scripts/benchmark-argon2.ts"
   },
   "dependencies": {
-    "@noble/hashes": "2.5.0",
+    "@noble/hashes": "2.5.1",
     "@noble/post-quantum": "0.8.0",
     "i18next": "27.2.13",
     "react": "19.3.1",
