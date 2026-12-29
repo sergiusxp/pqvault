@@ -68,6 +68,58 @@ HSTS including subdomains may be enabled **only after verifying HTTPS for every
 covered subdomain**. Do not enable preload speculatively. Cloudflare terminates
 TLS and can replace assets; it remains a delivery trust dependency.
 
+### Disable managed robots.txt and Network Error Logging
+
+The operator reported on 2026-12-29 that the live domain receives Cloudflare's
+managed `robots.txt` Content Signals and `NEL`/`Report-To` headers. These are
+edge features, not PQVault build output. The following changes are **operator
+actions only**; this development session has not changed Cloudflare or the server.
+Select the zone containing `pqvault.sergiomeloni.com` and check other affected
+hostnames before changing zone-wide settings.
+
+For **managed robots.txt**, open **Security → Settings**, filter **Bot traffic**,
+then open **AI Crawler and Agent access policies**. Turn **Enable Bot Preference
+Sync off** and save. In dashboard layouts that instead expose **AI Crawl Control
+→ Signals → Managed robots.txt** or **Manage your robots.txt**, disable managed
+robots.txt/choose the option to leave the origin file unchanged. Do not select
+Content Signals Policy as a substitute for disabling injection. Confirm the
+origin already serves the bundled `robots.txt` with HTTP 200; otherwise Cloudflare
+may supply its own policy. Reload the edge URL and compare it byte-for-byte with
+the selected release: it must contain `User-agent: *`, `Allow: /` and
+`Sitemap: https://pqvault.sergiomeloni.com/sitemap.xml`, without a Cloudflare
+managed block or Content Signals. Keep the owner's indexing approval; do not
+replace this with `Disallow: /` or noindex. Separate AI crawler blocking rules
+are not automatically removed by turning off robots.txt management.
+
+For **Network Error Logging (NEL)**, open the zone's **Network** settings and
+turn **Network Error Logging Monitoring off**. Dashboard names/availability vary
+by plan. Cloudflare also documents the zone setting at
+`GET /zones/{zone_id}/settings/nel` and the opt-out at
+`PATCH /zones/{zone_id}/settings/nel`; an authorized operator can use that API
+when the toggle is unavailable, checking the current schema and successful
+disabled setting. Never put a Cloudflare token in this repository, a web root or
+a shared command transcript. If the setting is not editable, the dashboard/API
+opt-out does not remove active headers, or a permanent opt-out is required,
+contact Cloudflare Support/account team for the product-level `nel___enable`
+opt-out. Do not merely hide the headers at Nginx: Cloudflare adds them afterward.
+
+NEL can cause browser-generated reports of request URLs, timing and network
+conditions to Cloudflare. It is not application telemetry and must be disabled
+for the intended privacy posture; CSP `connect-src 'none'` and a zero
+`success_fraction` are not evidence that network-error reporting is off.
+After saving, verify **fresh edge responses** on HTML, assets, robots.txt and
+errors: no active `NEL` policy and no Cloudflare `Report-To` group `cf-nel` (or
+equivalent reporting endpoint) should remain. If headers persist, treat the
+opt-out as unverified and escalate rather than claiming success. Browsers may
+retain previously learned policies until their advertised `max_age` expires or
+is explicitly cleared; absent headers on a new response do not immediately
+erase every visitor's cached policy. Recheck with a fresh browser profile and
+retain the edge checks in future deployment acceptance.
+
+References: [Cloudflare managed robots.txt](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/),
+[NEL privacy and opt-out](https://developers.cloudflare.com/network-error-logging/),
+and [NEL dashboard setting](https://developers.cloudflare.com/network-error-logging/get-started/).
+
 ## Optional SSH staging
 
 Requires Node 24+, SSH and rsync on the operator's machine. This verifies every
@@ -111,6 +163,9 @@ missing route; compare edge bytes against the verified build and purge stale
 HTML. Check the browser console for CSP/worker errors and run synthetic recovery,
 encryption/signature checks with all target browsers. Retain the previous release
 for rollback; do not lower security settings to make a test pass.
+Inspect the full header output for `NEL`, `Report-To` and reporting endpoints
+added by Cloudflare. Compare `/robots.txt` with the release's own file, not just
+its status code or presence of a sitemap; use the opt-outs above if it differs.
 
 The user explicitly approved discoverability: robots allows crawling, pages are
 index/follow and the sitemap remains. Warnings and AI-assisted draft attribution
